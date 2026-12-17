@@ -4557,11 +4557,23 @@
                                                 <TextBlock Text="Console" Style="{StaticResource SettingsRowTitle}" VerticalAlignment="Center"/>
                                             </DockPanel>
                                         </Border>
+                                        <Border x:Name="SteamTrayRow" ClipToBounds="True" Visibility="Collapsed">
+                                            <ToggleButton x:Name="SteamTrayToggle" Style="{StaticResource SettingsSwitchRow}"
+                                                          Content="Start the launcher in the tray: ON" IsChecked="True"
+                                                          ToolTip="The launcher starts hidden, with an icon by the clock. Click the icon to open it."
+                                                          Checked="SteamSwitch_Changed" Unchecked="SteamSwitch_Changed" Padding="20,14"/>
+                                        </Border>
+                                        <Border x:Name="SteamCloseOnStartRow" ClipToBounds="True" Visibility="Collapsed">
+                                            <ToggleButton x:Name="SteamCloseOnStartToggle" Style="{StaticResource SettingsSwitchRow}"
+                                                          Content="Close the launcher once the game has started: OFF" IsChecked="False"
+                                                          ToolTip="The launcher closes as soon as the game is running. Steam then cannot track the game itself."
+                                                          Checked="SteamSwitch_Changed" Unchecked="SteamSwitch_Changed" Padding="20,14"/>
+                                        </Border>
                                         <Border x:Name="SteamExitOnCloseRow" ClipToBounds="True" Visibility="Collapsed">
                                             <ToggleButton x:Name="SteamExitOnCloseToggle" Style="{StaticResource SettingsSwitchRow}"
                                                           Content="Close the launcher when the game exits: ON" IsChecked="True"
                                                           ToolTip="Steam then sees the game end, so playtime and the Playing status are right."
-                                                          Checked="SteamExitOnClose_Changed" Unchecked="SteamExitOnClose_Changed" Padding="20,14"/>
+                                                          Checked="SteamSwitch_Changed" Unchecked="SteamSwitch_Changed" Padding="20,14"/>
                                         </Border>
                                         <Border Style="{StaticResource SettingsSection}">
                                             <Button x:Name="SteamAddRunnerButton" Style="{StaticResource SecondaryButton}" Content="Add your runner to steam"

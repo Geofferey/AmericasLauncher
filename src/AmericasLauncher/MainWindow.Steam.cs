@@ -11,7 +11,9 @@ namespace AmericasLauncher;
 // "Play in Steam starts" picks what that shortcut does:
 //   - Americas Launcher only: the launcher opens as usual (no launch options). Its name is the game name when "Show game
 //     name in Steam" is on; otherwise it is "Americas Launcher".
-//   - a runner: launch options --play <id> [--console s|x] [--exit-on-close] (MainWindow.CommandLine.cs), so Play in
+//   - a runner: launch options --play <id> [--console s|x] [--close-on-start | --exit-on-close] [--tray]
+//     (MainWindow.CommandLine.cs; switches on the page: tray and exit-on-close on by default, close-on-start off and,
+//     when on, exit-on-close greyed out), so Play in
 //     Steam starts the game. Its name is "<game name> - (<runner>)", as the Desktop shortcut's; its icon and library art (cover, wide capsule,
 //     hero) are made from the game's own xbs_logo / xbs_splash images. Each runner gets its own shortcut, and the
 //     launcher-only one is kept.
@@ -20,7 +22,7 @@ public partial class MainWindow
     private const string SteamLauncherName = "Americas Launcher";
 
     /// <summary>One choice in "Play in Steam starts": the launcher alone (Id ""), a CNF version or a runner.</summary>
-    private sealed record SteamRunnerChoice(string Id, string Name, bool HasConsole, bool CloseApplies)
+    private sealed record SteamRunnerChoice(string Id, string Name, bool HasConsole)
     {
         public override string ToString() => Name;
     }
@@ -70,9 +72,11 @@ public partial class MainWindow
         else
         {
             name = $"{ShortcutGameName()} - ({choice.Name})";   // as the Desktop shortcut
+            // Closed after the game, so Steam sees it end (playtime, Playing); in the tray while it runs.
             options = $"--play {choice.Id}"
                       + (choice.HasConsole ? $" --console {(_config.SteamConsole == "s" ? "s" : "x")}" : "")
-                      + (choice.CloseApplies && _config.SteamExitOnClose ? " --exit-on-close" : "");
+                      + (_config.SteamCloseOnStart ? " --close-on-start" : _config.SteamExitOnClose ? " --exit-on-close" : "")
+                      + (_config.SteamTray ? " --tray" : "");
             icon = ShortcutIcon() ?? "";
         }
         var result = SteamShortcuts.AddShortcut(steam, "\"" + exe + "\"", "\"" + dir + "\"", name, options, icon);
@@ -129,18 +133,18 @@ public partial class MainWindow
     /// <summary>The choices: the launcher alone, then each installed CNF version and runner.</summary>
     private List<SteamRunnerChoice> SteamRunnerChoices(bool installedOnly)
     {
-        var list = new List<SteamRunnerChoice> { new("", "Americas Launcher only", false, false) };
+        var list = new List<SteamRunnerChoice> { new("", "Americas Launcher only", false) };
         foreach (var cnf in new[] { CnfRunner.Original, CnfRunner.Community, CnfRunner.Amd, CnfRunner.Gimzzy })
         {
             var id = CnfPlayId(cnf);
             if (installedOnly ? CnfFilesPresentIn(CnfFolderFor(cnf)) : SameId(id, _config.SteamRunnerId))
-                list.Add(new(id, CnfDisplayName(cnf), cnf != CnfRunner.Gimzzy, true));
+                list.Add(new(id, CnfDisplayName(cnf), cnf != CnfRunner.Gimzzy));
         }
         foreach (var p in _profiles ?? [])
         {
             if (p.IsAddItem || list.Any(c => SameId(c.Id, p.Id))) continue;
             if (installedOnly ? !RunnerInstalled(p) : !SameId(p.Id, _config.SteamRunnerId)) continue;
-            list.Add(new(p.Id, p.Name, IsVodka(p), !p.IsPageRunner));
+            list.Add(new(p.Id, p.Name, IsVodka(p)));
         }
         return list;
     }
@@ -158,7 +162,9 @@ public partial class MainWindow
             SteamRunnerBox.ItemsSource = choices;
             SteamRunnerBox.SelectedItem = choices.FirstOrDefault(c => SameId(c.Id, _config.SteamRunnerId)) ?? choices[0];
             SteamConsoleBox.SelectedIndex = _config.SteamConsole == "s" ? 1 : 0;
+            SteamTrayToggle.IsChecked = _config.SteamTray;
             SteamExitOnCloseToggle.IsChecked = _config.SteamExitOnClose;
+            SteamCloseOnStartToggle.IsChecked = _config.SteamCloseOnStart;
         }
         finally { _steamFilling = false; }
         SteamUpdateRunnerRows();
@@ -184,24 +190,32 @@ public partial class MainWindow
         _configService.Save(_config);
     }
 
-    private void SteamExitOnClose_Changed(object sender, RoutedEventArgs e)
+    /// <summary>Start in the tray, Close once the game has started, and Close when the game exits.</summary>
+    private void SteamSwitch_Changed(object sender, RoutedEventArgs e)
     {
-        if (SteamExitOnCloseToggle == null) return;
+        if (SteamTrayToggle == null || SteamExitOnCloseToggle == null || SteamCloseOnStartToggle == null) return;
         SteamUpdateLabels();
         if (_steamFilling || _config is null) return;
-        var enabled = SteamExitOnCloseToggle.IsChecked == true;
-        if (_config.SteamExitOnClose == enabled) return;
-        _config.SteamExitOnClose = enabled;
+        var tray = SteamTrayToggle.IsChecked == true;
+        var exit = SteamExitOnCloseToggle.IsChecked == true;
+        var closeOnStart = SteamCloseOnStartToggle.IsChecked == true;
+        if (_config.SteamTray == tray && _config.SteamExitOnClose == exit && _config.SteamCloseOnStart == closeOnStart) return;
+        _config.SteamTray = tray;
+        _config.SteamExitOnClose = exit;
+        _config.SteamCloseOnStart = closeOnStart;
         _configService.Save(_config);
     }
 
-    /// <summary>Console and Close-on-exit only show for a runner that reads them.</summary>
+    /// <summary>The console only shows for a runner that reads it; the switches for any runner (not the launcher alone).</summary>
     private void SteamUpdateRunnerRows()
     {
-        if (SteamConsoleRow == null || SteamExitOnCloseRow == null) return;
+        if (SteamConsoleRow == null || SteamTrayRow == null || SteamExitOnCloseRow == null || SteamCloseOnStartRow == null) return;
         var choice = SteamRunnerBox?.SelectedItem as SteamRunnerChoice;
+        var runner = choice is { Id.Length: > 0 } ? Visibility.Visible : Visibility.Collapsed;
         SteamConsoleRow.Visibility = choice?.HasConsole == true ? Visibility.Visible : Visibility.Collapsed;
-        SteamExitOnCloseRow.Visibility = choice?.CloseApplies == true ? Visibility.Visible : Visibility.Collapsed;
+        SteamTrayRow.Visibility = runner;
+        SteamCloseOnStartRow.Visibility = runner;
+        SteamExitOnCloseRow.Visibility = runner;
     }
 
     /// <summary>The switches show ON or OFF in their text (the XAML text is only the start value).</summary>
@@ -209,9 +223,18 @@ public partial class MainWindow
     {
         if (SteamShowGameNameToggle == null) return;
         SteamShowGameNameToggle.Content = SteamShowGameNameToggle.IsChecked == true ? "Show game name in Steam: ON" : "Show game name in Steam: OFF";
+        if (SteamTrayToggle != null)
+            SteamTrayToggle.Content = SteamTrayToggle.IsChecked == true ? "Start the launcher in the tray: ON" : "Start the launcher in the tray: OFF";
+        if (SteamCloseOnStartToggle != null)
+            SteamCloseOnStartToggle.Content = SteamCloseOnStartToggle.IsChecked == true
+                ? "Close the launcher once the game has started: ON" : "Close the launcher once the game has started: OFF";
         if (SteamExitOnCloseToggle != null)
+        {
             SteamExitOnCloseToggle.Content = SteamExitOnCloseToggle.IsChecked == true
                 ? "Close the launcher when the game exits: ON" : "Close the launcher when the game exits: OFF";
+            // Closing once the game has started leaves nothing to close when it exits.
+            SteamExitOnCloseToggle.IsEnabled = SteamCloseOnStartToggle?.IsChecked != true;
+        }
     }
 
     private void SteamShowGameName_Changed(object sender, RoutedEventArgs e)

@@ -16,6 +16,11 @@ namespace AmericasLauncher;
 //   --console s|x      Series S or Series X, for CNF and Vodka. Only this start: the saved choice stays as it is.
 //   --exit-on-close    Close the launcher when the game has exited, so Steam sees the session end (CNF and the
 //                      runners on the Launch list; Darner, FoxHound and ReVIctory are started and the launcher stays).
+//   --minimized        Start the launcher minimized. Only how it starts: nothing brings it back up by itself.
+//   --tray             Start the launcher hidden, with an icon in the notification area (MainWindow.Tray.cs).
+//                      Both also work without --play.
+//   --close-on-start   Close the launcher once the game process has started (the runners on the Launch list and the
+//                      Vodka family; CNF and the page runners keep the launcher open). Wins over --exit-on-close.
 //
 // It does what the Play button does (S/X in menu_style.ini, HDR, monitor placement, Before you launch ...), so a
 // shortcut keeps working after Move CNF folder.
@@ -24,6 +29,7 @@ public partial class MainWindow
     private string? _argPlay;
     private string? _argConsole;
     private bool _argExitOnClose;
+    private bool _argCloseOnStart;
     private bool _argGameStarted;
 
     /// <summary>Reads --play, --console and --exit-on-close. Unknown arguments (the updater's own) are left alone.</summary>
@@ -42,6 +48,9 @@ public partial class MainWindow
                 _ => null
             };
             else if (arg is "--exit-on-close" or "-exit-on-close" or "/exit-on-close") _argExitOnClose = true;
+            else if (arg is "--minimized" or "-minimized" or "/minimized") _argMinimized = true;   // MainWindow.Tray.cs
+            else if (arg is "--tray" or "-tray" or "/tray") _argTray = true;
+            else if (arg is "--close-on-start" or "-close-on-start" or "/close-on-start") _argCloseOnStart = true;
         }
         if (_argPlay != null)
             Loaded += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, PlayFromCommandLine);
@@ -117,6 +126,15 @@ public partial class MainWindow
     {
         Log("[!!] " + message);
         LocBox.Show(message, "Americas Launcher", MessageBoxButton.OK, MessageBoxImage.Warning);
+    }
+
+    /// <summary>With --close-on-start, the launcher closes once the game it started from the shortcut is running.</summary>
+    private void CommandLineGameRunning()
+    {
+        if (!_argGameStarted || !_argCloseOnStart) return;
+        _argGameStarted = false;   // nothing waits for the game's end any more
+        Log("--close-on-start: the game is running, so the launcher closes.");
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, Close);
     }
 
     /// <summary>With --exit-on-close, the launcher closes once the game it started from the shortcut has exited.</summary>
