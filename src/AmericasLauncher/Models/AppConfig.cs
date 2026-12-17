@@ -101,6 +101,12 @@ public sealed class AppConfig
     public Dictionary<string, int> GameStarts { get; set; } = new();
     public bool SteamShowGameName { get; set; }
     public string SteamGameName { get; set; } = "Grand Theft Auto 6";
+    /// <summary>Settings > Steam: what Play in Steam starts. "" = the launcher alone; else a --play id (vodka, cnf-community ...).</summary>
+    public string SteamRunnerId { get; set; } = "";
+    /// <summary>Settings > Steam: the console passed with --console when the runner reads it ("x" or "s").</summary>
+    public string SteamConsole { get; set; } = "x";
+    /// <summary>Settings > Steam: --exit-on-close, so Steam sees the game end.</summary>
+    public bool SteamExitOnClose { get; set; } = true;
     /// <summary>The truekeys release tag the launcher installed (empty when unknown or not installed).</summary>
     public string TrueKeysInstalledTag { get; set; } = "";
 
