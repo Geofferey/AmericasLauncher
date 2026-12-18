@@ -22,7 +22,7 @@ public partial class MainWindow
     private const string SteamLauncherName = "Americas Launcher";
 
     /// <summary>One choice in "Play in Steam starts": the launcher alone (Id ""), a CNF version or a runner.</summary>
-    private sealed record SteamRunnerChoice(string Id, string Name, bool HasConsole)
+    private sealed record SteamRunnerChoice(string Id, string Name, bool HasConsole, bool CloseOnStart)
     {
         public override string ToString() => Name;
     }
@@ -75,7 +75,7 @@ public partial class MainWindow
             // Closed after the game, so Steam sees it end (playtime, Playing); in the tray while it runs.
             options = $"--play {choice.Id}"
                       + (choice.HasConsole ? $" --console {(_config.SteamConsole == "s" ? "s" : "x")}" : "")
-                      + (_config.SteamCloseOnStart ? " --close-on-start" : _config.SteamExitOnClose ? " --exit-on-close" : "")
+                      + (choice.CloseOnStart && _config.SteamCloseOnStart ? " --close-on-start" : _config.SteamExitOnClose ? " --exit-on-close" : "")
                       + (_config.SteamTray ? " --tray" : "");
             icon = ShortcutIcon() ?? "";
         }
@@ -133,18 +133,18 @@ public partial class MainWindow
     /// <summary>The choices: the launcher alone, then each installed CNF version and runner.</summary>
     private List<SteamRunnerChoice> SteamRunnerChoices(bool installedOnly)
     {
-        var list = new List<SteamRunnerChoice> { new("", "Americas Launcher only", false) };
+        var list = new List<SteamRunnerChoice> { new("", "Americas Launcher only", false, false) };
         foreach (var cnf in new[] { CnfRunner.Original, CnfRunner.Community, CnfRunner.Amd, CnfRunner.Gimzzy })
         {
             var id = CnfPlayId(cnf);
             if (installedOnly ? CnfFilesPresentIn(CnfFolderFor(cnf)) : SameId(id, _config.SteamRunnerId))
-                list.Add(new(id, CnfDisplayName(cnf), cnf != CnfRunner.Gimzzy));
+                list.Add(new(id, CnfDisplayName(cnf), cnf != CnfRunner.Gimzzy, false));   // CNF: no --close-on-start
         }
         foreach (var p in _profiles ?? [])
         {
             if (p.IsAddItem || list.Any(c => SameId(c.Id, p.Id))) continue;
             if (installedOnly ? !RunnerInstalled(p) : !SameId(p.Id, _config.SteamRunnerId)) continue;
-            list.Add(new(p.Id, p.Name, IsVodka(p)));
+            list.Add(new(p.Id, p.Name, IsVodka(p), !p.IsPageRunner));
         }
         return list;
     }
@@ -214,8 +214,11 @@ public partial class MainWindow
         var runner = choice is { Id.Length: > 0 } ? Visibility.Visible : Visibility.Collapsed;
         SteamConsoleRow.Visibility = choice?.HasConsole == true ? Visibility.Visible : Visibility.Collapsed;
         SteamTrayRow.Visibility = runner;
-        SteamCloseOnStartRow.Visibility = runner;
+        SteamCloseOnStartRow.Visibility = choice?.CloseOnStart == true ? Visibility.Visible : Visibility.Collapsed;
         SteamExitOnCloseRow.Visibility = runner;
+        // Close when the game exits is greyed out only while close-on-start is shown and on.
+        if (SteamExitOnCloseToggle != null)
+            SteamExitOnCloseToggle.IsEnabled = choice?.CloseOnStart != true || SteamCloseOnStartToggle?.IsChecked != true;
     }
 
     /// <summary>The switches show ON or OFF in their text (the XAML text is only the start value).</summary>
@@ -232,9 +235,8 @@ public partial class MainWindow
         {
             SteamExitOnCloseToggle.Content = SteamExitOnCloseToggle.IsChecked == true
                 ? "Close the launcher when the game exits: ON" : "Close the launcher when the game exits: OFF";
-            // Closing once the game has started leaves nothing to close when it exits.
-            SteamExitOnCloseToggle.IsEnabled = SteamCloseOnStartToggle?.IsChecked != true;
         }
+        SteamUpdateRunnerRows();   // closing once the game has started leaves nothing to close when it exits
     }
 
     private void SteamShowGameName_Changed(object sender, RoutedEventArgs e)
