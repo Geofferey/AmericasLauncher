@@ -195,6 +195,57 @@ internal static class GuardedGameChecks
         var other = Path.Combine(blair, "data", "7952987A", "saves");
         Directory.CreateDirectory(saves);
         Directory.CreateDirectory(other);
+        var settings = Path.Combine(Path.GetDirectoryName(saves)!, "settings.ini");
+        var otherSettings = Path.Combine(Path.GetDirectoryName(other)!, "settings.ini");
+        const string initialSettings = "[picture]\n; Values: default, medium, high\ntexture_quality = medium\n";
+        File.WriteAllText(settings, initialSettings);
+        var defaultSettings = Path.Combine(fixture, "default-settings.ini");
+        File.WriteAllText(defaultSettings, initialSettings);
+        (string Key, string Value)[] preset = [("texture_quality", "high"), ("lighting_quality", "high")];
+
+        static string? Texture(string path) => CnfIni.Rows(File.ReadAllText(path)).Single(row => row.Key == "texture_quality").Value;
+
+        void Annotated(string path, Func<bool> confirmed) => store.ApplyNamedSettings(path, confirmed,
+            () => CnfIni.Save(path, "picture", "texture_quality", "high", "medium"));
+
+        // The launch preparation owns the save lease. A fresh named profile
+        // must first let Vodka create a genuine settings file in S or X mode.
+        using (store.BeginPrivateMutation())
+        {
+            Reject(() => VodkaConsolePreset.Apply(otherSettings, preset, "pro"));
+            VodkaConsolePreset.Apply(otherSettings, preset, "s");
+            VodkaConsolePreset.Apply(otherSettings, preset, "x");
+            if (File.Exists(otherSettings) || File.Exists(otherSettings + ".al-ps5-pro"))
+                throw new Exception("The preset initialized a missing settings file.");
+            VodkaConsolePreset.Apply(settings, preset, "pro");
+            if (Texture(settings) != "high" || Texture(defaultSettings) != "medium")
+                throw new Exception("Named Pro preparation did not respect the pinned target.");
+        }
+        File.WriteAllText(otherSettings, initialSettings.Replace("medium\n", "high\n"));
+        using (store.BeginPrivateMutation())
+        {
+            VodkaConsolePreset.Apply(defaultSettings, preset, "pro");
+            VodkaConsolePreset.Apply(otherSettings, preset, "pro");
+            VodkaConsolePreset.Apply(otherSettings, preset, "x");
+            if (Texture(otherSettings) != "high" || Texture(settings) != "high" || Texture(defaultSettings) != "high")
+                throw new Exception("Leaving Pro changed another target or reset a preexisting matching setting.");
+            VodkaConsolePreset.Apply(settings, preset, "s");
+            VodkaConsolePreset.Apply(defaultSettings, preset, "x", legacyReset: true);
+            if (Texture(settings) != "default" || Texture(defaultSettings) != "default" || Texture(otherSettings) != "high")
+                throw new Exception("Preset cleanup did not stay with the target that received it.");
+        }
+        File.WriteAllText(settings, initialSettings);
+        Reject(() => Annotated(settings, () => false));
+        Reject(() => Annotated(Path.Combine(fixture, "missing.ini"), () => true));
+        Annotated(settings, () => true);
+        if (Texture(settings) != "high" || Texture(defaultSettings) != "default")
+            throw new Exception("The idle annotated write did not stay in the named file.");
+        store.ApplyNamedSettings(settings, () => true, () =>
+            AmericasLauncher.MainWindow.WriteGameValue(settings, "texture_quality", "medium",
+                leaseHeld: true, beforeReplace: () => { }));
+        if (Texture(settings) != "medium")
+            throw new Exception("The existing fixed-list settings edit failed.");
+        File.WriteAllText(settings, initialSettings);
         var defaultData = Path.Combine(fixture, "default-data");
         var cache = Path.Combine(fixture, "cache");
         var defaults = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
@@ -223,6 +274,7 @@ internal static class GuardedGameChecks
         Guid token;
         using (store.BeginPrivateMutation())
             token = session.Begin(boot);
+        Blocked(() => Annotated(settings, () => true)); // Persisted session with no queryable job.
 
         static void Reject(Action operation)
         {
@@ -241,6 +293,7 @@ internal static class GuardedGameChecks
         SaveJunction.Create(alias, privateData);
         try
         {
+            Reject(() => Annotated(Path.Combine(alias, "7952987A", "settings.ini"), () => true));
             var child = new ProcessStartInfo { WorkingDirectory = fixture, UseShellExecute = false };
             child.Environment.Clear();
             child.Environment["LARP_DATA_DIR"] = "alias"; // Effective inherited/merged child environment.
@@ -283,6 +336,7 @@ internal static class GuardedGameChecks
                 await Task.Delay(100, timeout.Token);
             using var writer = Process.GetProcessById(pid);
             if (GuardedGameJob.QueryEmpty(token) != false) throw new Exception("Live descendant was not observed.");
+            Reject(() => Annotated(settings, () => true));
             owner.Kill();
             await owner.WaitForExitAsync(timeout.Token);
             var jobAfterKill = GuardedGameJob.QueryEmpty(token);
@@ -294,6 +348,9 @@ internal static class GuardedGameChecks
                 mutation.VerifyTarget(other);
             }
             Reject(() => ProfileLaunchPaths.Verify(environment, fixture, catalog));
+            Reject(() => Annotated(settings, () => true));
+            if (File.ReadAllText(settings) != initialSettings)
+                throw new Exception("A blocked settings write changed the named file.");
             File.WriteAllText(Path.Combine(fixture, "finish"), "");
             await writer.WaitForExitAsync(timeout.Token);
         }
@@ -359,7 +416,6 @@ internal static class GuardedGameChecks
         try { Reject(() => store.UseBackupHistory(new SaveBackupStore(linkedHistory), () => true)); }
         finally { SaveJunction.Remove(linkedHistory, historyPath); }
 
-        var settings = Path.Combine(Path.GetDirectoryName(saves)!, "settings.ini");
         bool pinned = true;
         bool applied = false;
         using (store.BeginPrivateMutation())
@@ -387,7 +443,7 @@ internal static class GuardedGameChecks
             || AmericasLauncher.MainWindow.PickBestSave([vodka, darner], true) != vodka
             || AmericasLauncher.MainWindow.PickBestSave([vodka, darner], false, named) != named)
             throw new Exception("Default backup priority or named session attribution changed.");
-        Console.WriteLine("All five named profile review regression checks passed.");
+        Console.WriteLine("Named settings integration and all five review regression checks passed.");
     }
 
     internal static async Task RunNamedOwnerAsync(string fixture, Guid token)

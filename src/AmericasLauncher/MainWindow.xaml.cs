@@ -3320,6 +3320,10 @@ public partial class MainWindow : Window
                 _namedRunnerLease = VerifyNamedRunner(profile);
                 named.Writer.Recover(boot, GuardedGameJob.QueryEmpty, () => RecoverNamedSaveTarget(named));
                 RecoverNamedSaveTarget(named);
+                // The verified play lease is already held. Prepare this exact
+                // profile before publishing the writer record or starting Vodka.
+                var mode = CommandLineConsoleFor(profile) == "s" ? "s" : SavedVodkaConsole(profile);
+                VodkaConsolePreset.Apply(named.Settings, VodkaProSettings, mode);
                 _namedWriterId = named.Writer.Begin(boot);
                 _runningSaveProfile = named;
             }
@@ -3350,7 +3354,8 @@ public partial class MainWindow : Window
                 return;
             }
 
-            if (IsVodkaPlain(profile) && SavedVodkaConsole(profile) == "pro") ApplyVodkaProSettings(profile, on: true);
+            if (IsVodkaPlain(profile) && _runningSaveProfile == null)
+                ApplyDefaultVodkaProSettings(profile, SavedVodkaConsole(profile), _sharedGames.ContainsKey(profile.Id));
             var options = _launchStore.Get(profile.Id);
             var process = await _launcher.Launch(
                 profile, _config.GameFolder, exe, Log,
