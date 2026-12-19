@@ -17,7 +17,9 @@ internal sealed class ProfileWriterSession(string path)
             _ => KernelStartRecord > 0 && ColdBootRecord > KernelStartRecord
         };
     }
-    private sealed record Pending(Guid Job, Boot Boot);
+    // WriterHoldsLease: the writer was started with its own copy of the Shared Saves lease (GuardedGameJob) and
+    // holds it until its last process exits. Records without it keep the job query and the restart rule.
+    private sealed record Pending(Guid Job, Boot Boot, bool WriterHoldsLease = false);
 
     internal bool IsOwnedBy(Guid? job)
     {
@@ -30,7 +32,7 @@ internal sealed class ProfileWriterSession(string path)
         catch (JsonException error) { throw new IOException(Blocked, error); }
     }
 
-    internal Guid Begin(Boot boot)
+    internal Guid Begin(Boot boot, bool writerHoldsLease = false)
     {
         if (!boot.Verified)
             throw new IOException("Cannot verify the Windows boot session.");
@@ -40,7 +42,7 @@ internal sealed class ProfileWriterSession(string path)
         {
             using (var file = new FileStream(staging, FileMode.CreateNew))
             {
-                JsonSerializer.Serialize(file, new Pending(job, boot));
+                JsonSerializer.Serialize(file, new Pending(job, boot, writerHoldsLease));
                 file.Flush(flushToDisk: true);
             }
             File.Move(staging, path);
@@ -68,11 +70,16 @@ internal sealed class ProfileWriterSession(string path)
             || previous.ColdBootRecord is 0 or long.MinValue)
             throw new IOException(Blocked);
 
-        bool? empty = queryEmpty(job);
-        bool restarted = boot is { Verified: true, ColdBootRecord: > 0 } current
-            && current.KernelStartRecord > Math.Abs(previous.ColdBootRecord);
-        if (empty != true && (empty == false || !restarted))
-            throw new IOException(Blocked);
+        // Every caller holds the Shared Saves lease. A writer that holds its own copy of it has therefore exited,
+        // whether or not its job can still be opened.
+        if (!pending.WriterHoldsLease)
+        {
+            bool? empty = queryEmpty(job);
+            bool restarted = boot is { Verified: true, ColdBootRecord: > 0 } current
+                && current.KernelStartRecord > Math.Abs(previous.ColdBootRecord);
+            if (empty != true && (empty == false || !restarted))
+                throw new IOException(Blocked);
+        }
 
         validateAndRecover();
         File.Delete(path);

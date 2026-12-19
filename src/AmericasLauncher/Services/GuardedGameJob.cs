@@ -14,7 +14,14 @@ using Windows.Win32.System.Threading;
 namespace AmericasLauncher.Services;
 
 /// <summary>Tracks the guarded command wrapper, Vodka, and any in-game relaunches.</summary>
-internal sealed class GuardedGameJob(Guid? sessionId = null) : IDisposable
+/// <remarks>
+/// With a lease (the Shared Saves play lease), the wrapper this job spawns gets its own inheritable copy of the lease
+/// handle before it runs. The copy is the same open lock file, so the lease stays held after the launcher's handle
+/// closes (--close-on-start, a crash, Task Manager) for as long as a game process holds it: the wrapper passes it to
+/// Vodka, and Vodka passes it to the new process of an in-game relaunch (XLaunchNewGame, which inherits handles).
+/// Every holder is in this job, so the job draining and the lease freeing are the same event.
+/// </remarks>
+internal sealed class GuardedGameJob(Guid? sessionId = null, SafeHandle? lease = null) : IDisposable
 {
     internal Guid? SessionId => sessionId;
     private SafeFileHandle? _job;
@@ -66,6 +73,8 @@ internal sealed class GuardedGameJob(Guid? sessionId = null) : IDisposable
                     {
                         // The wrapper cannot start a descendant before assignment succeeds.
                         if (!PInvoke.AssignProcessToJobObject(_job, processHandle)) throw new Win32Exception();
+                        // Nor before it holds the lease: a failed handover ends the suspended wrapper below.
+                        if (lease != null) HandOver(lease, processHandle);
                         process = Process.GetProcessById((int)child.dwProcessId);
                         _ = process.SafeHandle; // Keep the original process identity even after the wrapper exits.
                         Input = new StreamWriter(new FileStream(writePipe, FileAccess.Write), Console.InputEncoding)
@@ -93,6 +102,26 @@ internal sealed class GuardedGameJob(Guid? sessionId = null) : IDisposable
                 writePipe.Dispose();
                 throw;
             }
+        }
+    }
+
+    // The copy's value is only meaningful inside the wrapper, which never uses it: it is held, and inherited, until exit.
+    private static unsafe void HandOver(SafeHandle lease, SafeHandle process)
+    {
+        bool leaseHeld = false, processHeld = false;
+        try
+        {
+            lease.DangerousAddRef(ref leaseHeld);
+            process.DangerousAddRef(ref processHeld);
+            HANDLE copy;
+            if (!PInvoke.DuplicateHandle(PInvoke.GetCurrentProcess(), new HANDLE(lease.DangerousGetHandle()),
+                    new HANDLE(process.DangerousGetHandle()), &copy, 0, true, DUPLICATE_HANDLE_OPTIONS.DUPLICATE_SAME_ACCESS))
+                throw new Win32Exception();
+        }
+        finally
+        {
+            if (leaseHeld) lease.DangerousRelease();
+            if (processHeld) process.DangerousRelease();
         }
     }
 

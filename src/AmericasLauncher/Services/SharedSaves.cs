@@ -564,8 +564,17 @@ internal sealed partial class SharedSaves(string root)
         return _active = new PlaySession(this, gate, state, before, new Source(playId, name));
     }
 
+    // The lock-file handle behind a play lease from BeginVerifiedPlay, for GuardedGameJob to hand to the game.
+    internal static Microsoft.Win32.SafeHandles.SafeFileHandle LeaseOf(IDisposable play) => play switch
+    {
+        FileStream gate => gate.SafeFileHandle,
+        PlaySession session => session.Lease,
+        _ => throw new ArgumentException("Not a Shared Saves play lease.", nameof(play))
+    };
+
     private sealed class PlaySession(SharedSaves store, FileStream gate, State state, HashSet<string> before, Source source) : IDisposable
     {
+        internal Microsoft.Win32.SafeHandles.SafeFileHandle Lease => gate.SafeFileHandle;
         internal Source? NewSave(SaveScanner.SaveSlot slot) => before.Contains(slot.Identity) ? null : source;
 
         public void Dispose()

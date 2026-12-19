@@ -38,3 +38,5 @@ CreatePipe
 SetHandleInformation
 GetStdHandle
 ResumeThread
+DuplicateHandle
+GetCurrentProcess
