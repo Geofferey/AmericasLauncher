@@ -14,6 +14,22 @@ if (args is ["--named-writer-owner", var writerFixture, var writerToken])
     await GuardedGameChecks.RunNamedOwnerAsync(writerFixture, Guid.Parse(writerToken));
     return 0;
 }
+if (args is ["--lease-owner", var leaseFixture, var leaseRun])
+{
+    await GuardedGameChecks.RunLeaseOwnerAsync(leaseFixture, leaseRun);
+    return 0;
+}
+if (args is ["--lease-runner", var runnerFixture, var runnerRun, var runnerRole])
+{
+    await GuardedGameChecks.RunLeaseRunnerAsync(runnerFixture, runnerRun, runnerRole);
+    return 0;
+}
+if (args is ["--lease-handover"])
+{
+    await GuardedGameChecks.RunLeaseHandoverAsync(
+        Path.Combine(Path.GetTempPath(), "al-lease-handover-" + Guid.NewGuid().ToString("N")));
+    return 0;
+}
 if (args is ["--named-recovery"])
 {
     await GuardedGameChecks.RunNamedRecoveryAsync(
@@ -650,6 +666,7 @@ try
 
     await GuardedGameChecks.RunAsync(guarded, new SharedSaves(guardedRoot), vodka, peer,
         Path.Combine(temp.FullName, "synthetic-writer"));
+    await GuardedGameChecks.RunLeaseHandoverAsync(Path.Combine(temp.FullName, "lease-handover"));
 
     var defaultData = Path.Combine(temp.FullName, "default-data");
     var inherited = Path.Combine(temp.FullName, "inherited-data");

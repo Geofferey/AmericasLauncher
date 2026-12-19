@@ -446,6 +446,130 @@ internal static class GuardedGameChecks
         Console.WriteLine("Named settings integration and all five review regression checks passed.");
     }
 
+    // The lease handover (GuardedGameJob with a lease). A separate owner process plays the launcher: it takes the
+    // play lease, starts the guarded wrapper with the lease handed over, and is then killed. The wrapper starts a
+    // runner, which starts its replacement with ordinary handle inheritance and exits, as Vodka's in-game relaunch
+    // does (Rust Command::spawn, like .NET Process.Start, inherits handles).
+    //  1. After the owner is gone, a second instance cannot take the lease while the replacement runs.
+    //  2. A normal exit and a killed writer both free the lease.
+    //  3. The replacement outlives the first runner and still holds the lease: no writer runs without it.
+    // A writer record that says the writer holds the lease is recovered without a job query or a restart.
+    internal static async Task RunLeaseHandoverAsync(string fixture)
+    {
+        Directory.CreateDirectory(fixture);
+        var root = Path.Combine(fixture, "shared-saves");
+        var second = new SharedSaves(root);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+
+        bool LeaseFree()
+        {
+            try { using var mutation = second.BeginPrivateMutation(); return true; }
+            catch (SharedSaves.LeaseBusyException) { return false; }
+        }
+
+        async Task WaitFreeAsync(string message)
+        {
+            for (int i = 0; i < 50 && !LeaseFree(); i++) await Task.Delay(100, timeout.Token);
+            if (!LeaseFree()) throw new Exception(message);
+        }
+
+        async Task<Process> ReplacementRunningAsync(string run)
+        {
+            File.Delete(Path.Combine(fixture, run + ".finish"));
+            using var owner = SpawnSelf(fixture, "--lease-owner", fixture, run);
+            var pidFile = Path.Combine(fixture, run + ".replacement");
+            while (!File.Exists(pidFile) || !int.TryParse(File.ReadAllText(pidFile), out _))
+                await Task.Delay(100, timeout.Token);
+            var replacement = Process.GetProcessById(int.Parse(File.ReadAllText(pidFile)));
+            if (LeaseFree()) throw new Exception("The lease was free while the owner and the replacement were running.");
+            owner.Kill();
+            await owner.WaitForExitAsync(timeout.Token);
+            var firstPid = int.Parse(File.ReadAllText(Path.Combine(fixture, run + ".first")));
+            for (int i = 0; i < 50 && Process.GetProcesses().Any(p => p.Id == firstPid); i++) await Task.Delay(100, timeout.Token);
+            if (replacement.HasExited) throw new Exception("The replacement did not outlive the owner and the first runner.");
+            if (LeaseFree()) throw new Exception("The lease was released while the replacement writer was still running.");
+            return replacement;
+        }
+
+        using (var replacement = await ReplacementRunningAsync("normal"))
+        {
+            File.WriteAllText(Path.Combine(fixture, "normal.finish"), "");
+            await replacement.WaitForExitAsync(timeout.Token);
+            await WaitFreeAsync("A normal writer exit did not free the lease.");
+        }
+        Console.WriteLine("Passed lease held after the owner exits, through a replacement, and freed on normal exit");
+
+        using (var replacement = await ReplacementRunningAsync("crash"))
+        {
+            replacement.Kill();
+            await replacement.WaitForExitAsync(timeout.Token);
+            await WaitFreeAsync("A killed writer did not free the lease.");
+        }
+        Console.WriteLine("Passed lease freed when the writer is killed");
+
+        var boot = WindowsBootSession.Read() ?? throw new Exception("Unable to read boot identity on verification host.");
+        var held = new ProfileWriterSession(Path.Combine(fixture, "held-writer.json"));
+        var unheld = new ProfileWriterSession(Path.Combine(fixture, "unheld-writer.json"));
+        using (second.BeginPrivateMutation())
+        {
+            held.Begin(boot, writerHoldsLease: true);
+            unheld.Begin(boot);
+        }
+        using (second.BeginPrivateMutation())
+        {
+            bool recovered = false;
+            held.Recover(boot, _ => null, () => recovered = true);
+            if (!recovered || File.Exists(Path.Combine(fixture, "held-writer.json")))
+                throw new Exception("A writer that held the lease was not recovered once the lease was free.");
+            try
+            {
+                unheld.Recover(boot, _ => null, () => { });
+                throw new Exception("A writer record without the lease skipped the job query and restart rule.");
+            }
+            catch (IOException ex) when (ex.Message == ProfileWriterSession.Blocked) { }
+        }
+        Console.WriteLine("Passed writer recovery without a restart when the writer held the lease, old rule otherwise");
+    }
+
+    // The launcher's part: take the play lease, hand it over with the guarded job, wait to be killed.
+    internal static async Task RunLeaseOwnerAsync(string fixture, string run)
+    {
+        using var play = new SharedSaves(Path.Combine(fixture, "shared-saves")).BeginVerifiedPlay("vodka", "Vodka", null);
+        using var job = new GuardedGameJob(null, SharedSaves.LeaseOf(play));
+        var self = SelfStart(fixture, "--lease-runner", fixture, run, "first");
+        using var wrapper = job.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            "/d /c \"\"" + self.FileName + "\" " + string.Join(' ', self.ArgumentList.Select(a => "\"" + a + "\"")) + "\"")
+        {
+            WorkingDirectory = fixture, CreateNoWindow = true, UseShellExecute = false
+        });
+        await job.WaitForExitAsync();
+    }
+
+    // The runner's part: the first starts its replacement (inheriting handles) and exits; the replacement waits.
+    internal static async Task RunLeaseRunnerAsync(string fixture, string run, string role)
+    {
+        File.WriteAllText(Path.Combine(fixture, run + "." + role), Environment.ProcessId.ToString());
+        if (role == "first")
+        {
+            using var replacement = Process.Start(SelfStart(fixture, "--lease-runner", fixture, run, "replacement"))
+                ?? throw new Exception("Could not start the replacement runner.");
+            return;
+        }
+        for (int i = 0; i < 300 && !File.Exists(Path.Combine(fixture, run + ".finish")); i++) await Task.Delay(100);
+    }
+
+    private static ProcessStartInfo SelfStart(string fixture, params string[] args)
+    {
+        var start = new ProcessStartInfo(Environment.ProcessPath!) { WorkingDirectory = fixture, UseShellExecute = false, CreateNoWindow = true };
+        if (Path.GetFileNameWithoutExtension(start.FileName).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+            start.ArgumentList.Add(typeof(GuardedGameChecks).Assembly.Location);
+        foreach (var arg in args) start.ArgumentList.Add(arg);
+        return start;
+    }
+
+    private static Process SpawnSelf(string fixture, params string[] args) =>
+        Process.Start(SelfStart(fixture, args)) ?? throw new Exception("Could not start " + args[0] + ".");
+
     internal static async Task RunNamedOwnerAsync(string fixture, Guid token)
     {
         using var lease = new SharedSaves(Path.Combine(fixture, "shared-saves")).BeginPrivateMutation();

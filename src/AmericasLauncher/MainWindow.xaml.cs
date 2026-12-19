@@ -3324,7 +3324,8 @@ public partial class MainWindow : Window
                 // profile before publishing the writer record or starting Vodka.
                 var mode = CommandLineConsoleFor(profile) == "s" ? "s" : SavedVodkaConsole(profile);
                 VodkaConsolePreset.Apply(named.Settings, VodkaProSettings, mode);
-                _namedWriterId = named.Writer.Begin(boot);
+                // The guarded job below hands the play lease to the game, so recovery needs no job query or restart.
+                _namedWriterId = named.Writer.Begin(boot, writerHoldsLease: true);
                 _runningSaveProfile = named;
             }
         }
@@ -3335,7 +3336,9 @@ public partial class MainWindow : Window
             LocBox.Show(Localizer.T(error.Message), "Save profiles", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        var guarded = _guardedGame = guardedRoot == null ? null : new GuardedGameJob(_namedWriterId);
+        // The game gets its own copy of the play lease (GuardedGameJob), so the lease outlives the launcher.
+        var guarded = _guardedGame = guardedRoot == null ? null
+            : new GuardedGameJob(_namedWriterId, SharedSaves.LeaseOf(_sharedGames[profile.Id]));
 
         var cts = new CancellationTokenSource();
         _launchCts = cts;
