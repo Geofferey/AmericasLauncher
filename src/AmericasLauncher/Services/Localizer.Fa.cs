@@ -1995,5 +1995,29 @@ Larp More Better is not installed. Install it on the Larp Based page first. ||| 
 Put the runner's name in the shortcut's name ||| نام اجراکننده در نام میان‌بر بیاید
 Off: the shortcut is named after the game only. A shortcut for another runner then gets the same name and replaces it. ||| خاموش: میان‌بر فقط نام بازی را دارد. میان‌بر اجراکننده دیگر در این حالت همان نام را می‌گیرد و جای آن را می‌گیرد.
 Create a Desktop or Start menu shortcut that starts Larp More Better with this console. ||| یک میان‌بر روی دسکتاپ یا در منوی استارت بسازید که Larp More Better را با این کنسول اجرا کند.
+# ---- Mods page: Skip Player Inputs
+Straight into the game, nothing pressed ||| مستقیم به بازی، بدون فشردن هیچ دکمه‌ای
+Skips the two presses the game waits for before it starts: the ACCOUNT PICKER / PLAYER start screen, and the "Controller Disconnected" message that would follow it. The game goes straight from the shader compile to loading your most recent save. ||| دو فشاری را که بازی پیش از شروع منتظرشان است رد می‌کند: صفحه شروع ACCOUNT PICKER / PLAYER و پیام «Controller Disconnected» که بعد از آن می‌آمد. بازی مستقیم از کامپایل شیدرها به بارگذاری آخرین ذخیره شما می‌رود.
+No input is sent or made up: the mod runs the game's own code that a press leads to. Any keyboard, mouse or controller works as usual afterwards. ||| هیچ ورودی‌ای فرستاده یا جعل نمی‌شود: ماد همان کد خود بازی را اجرا می‌کند که یک فشار به آن می‌رسد. صفحه‌کلید، ماوس یا دسته بعد از آن مثل همیشه کار می‌کنند.
+Works with: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, VIctory - Bogdy. It changes the game's own code in memory, so the runner does not matter. Install asks which one gets it and copies larp_skip_player_inputs.dll into its mods folder. Game build 1.0.2.1 only: on any other build the mod changes nothing. ||| سازگار با: Vodka، Vodka-RDNA، Larpcity (Community)، Larp More Better، VIctory - Bogdy. ماد کد خود بازی را در حافظه تغییر می‌دهد، پس اجراکننده مهم نیست. نصب می‌پرسد کدام آن را بگیرد و larp_skip_player_inputs.dll را در پوشه mods آن کپی می‌کند. فقط نسخه 1.0.2.1 بازی: در هر نسخه دیگری ماد چیزی را تغییر نمی‌دهد.
+Open log ||| باز کردن گزارش
+Remove Skip Player Inputs ||| حذف Skip Player Inputs
+No supported runner is installed yet (Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy). ||| هنوز هیچ اجراکننده پشتیبانی‌شده‌ای نصب نیست (Vodka، Vodka-RDNA، Larpcity، Larp More Better یا VIctory - Bogdy).
+Installed in {0}: {1}. Newer version {2} is out: press Install. ||| نصب‌شده در {0}: {1}. نسخه {2} منتشر شده: نصب را بزنید.
+Installed in {0}: {1}. Up to date. ||| نصب‌شده در {0}: {1}. به‌روز است.
+Installed in {0}: {1}. ||| نصب‌شده در {0}: {1}.
+Installed in {0}. ||| نصب‌شده در {0}.
+Add Skip Player Inputs to which runner? ||| Skip Player Inputs به کدام اجراکننده اضافه شود؟
+No supported runner is installed yet. Install Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy first. ||| هنوز هیچ اجراکننده پشتیبانی‌شده‌ای نصب نیست. اول Vodka، Vodka-RDNA، Larpcity، Larp More Better یا VIctory - Bogdy را نصب کنید.
+Close the game first, then install Skip Player Inputs. ||| اول بازی را ببندید، سپس Skip Player Inputs را نصب کنید.
+This Skip Player Inputs release has no SHA-256 list, so its download cannot be checked. Install it anyway? ||| این نسخه Skip Player Inputs فهرست SHA-256 ندارد، پس دانلود آن قابل بررسی نیست. با این حال نصب شود؟
+Skip Player Inputs {0} is installed in {1}. The next start goes straight into the game. ||| Skip Player Inputs {0} در {1} نصب شد. اجرای بعدی مستقیم به بازی می‌رود.
+The mod writes its log the first time the game starts with it. Start the game once, then press this again. ||| ماد گزارش خود را اولین باری که بازی با آن اجرا می‌شود می‌نویسد. یک بار بازی را اجرا کنید، سپس دوباره اینجا را بزنید.
+Could not open the log: {0} ||| گزارش باز نشد: {0}
+Close the game first, then remove Skip Player Inputs. ||| اول بازی را ببندید، سپس Skip Player Inputs را حذف کنید.
+Remove Skip Player Inputs? Its DLL is deleted from each runner that has it. The start screen is back on the next start. ||| Skip Player Inputs حذف شود؟ DLL آن از هر اجراکننده‌ای که آن را دارد پاک می‌شود. صفحه شروع در اجرای بعدی برمی‌گردد.
+No Skip Player Inputs release with larp_skip_player_inputs.dll was found. ||| هیچ نسخه‌ای از Skip Player Inputs با larp_skip_player_inputs.dll پیدا نشد.
+{0} does not match the release's SHA-256 list. The download was not used. ||| {0} با فهرست SHA-256 نسخه مطابقت ندارد. از دانلود استفاده نشد.
+Any runner ||| هر اجراکننده‌ای
 """;
 }

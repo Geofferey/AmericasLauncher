@@ -1969,5 +1969,31 @@ Larp More Better is not installed. Install it on the Larp Based page first. ||| 
 Put the runner's name in the shortcut's name ||| Pune numele runnerului în numele comenzii rapide
 Off: the shortcut is named after the game only. A shortcut for another runner then gets the same name and replaces it. ||| Dezactivat: comanda rapidă poartă doar numele jocului. O comandă rapidă pentru alt runner va avea atunci același nume și o va înlocui.
 Create a Desktop or Start menu shortcut that starts Larp More Better with this console. ||| Creați o comandă rapidă pe desktop sau în meniul Start care pornește Larp More Better cu această consolă.
+# ---- Mods page: Skip Player Inputs
+Straight into the game, nothing pressed ||| Direct în joc, fără nicio apăsare
+Skips the two presses the game waits for before it starts: the ACCOUNT PICKER / PLAYER start screen, and the "Controller Disconnected" message that would follow it. The game goes straight from the shader compile to loading your most recent save. ||| Sare peste cele două apăsări pe care jocul le așteaptă înainte să pornească: ecranul de start ACCOUNT PICKER / PLAYER și mesajul „Controller Disconnected” care ar urma. Jocul trece direct de la compilarea shaderelor la încărcarea celei mai recente salvări.
+No input is sent or made up: the mod runs the game's own code that a press leads to. Any keyboard, mouse or controller works as usual afterwards. ||| Nu se trimite și nu se simulează nicio intrare: modul rulează codul jocului la care duce o apăsare. Tastatura, mouse-ul sau controlerul funcționează apoi ca de obicei.
+Works with: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, VIctory - Bogdy. It changes the game's own code in memory, so the runner does not matter. Install asks which one gets it and copies larp_skip_player_inputs.dll into its mods folder. Game build 1.0.2.1 only: on any other build the mod changes nothing. ||| Funcționează cu: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, VIctory - Bogdy. Modifică codul jocului în memorie, deci runnerul nu contează. Instalarea întreabă care îl primește și copiază larp_skip_player_inputs.dll în folderul său mods. Doar versiunea de joc 1.0.2.1: pe orice altă versiune modul nu schimbă nimic.
+Open log ||| Deschide jurnalul
+Remove Skip Player Inputs ||| Elimină Skip Player Inputs
+No supported runner is installed yet (Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy). ||| Niciun runner compatibil nu este instalat încă (Vodka, Vodka-RDNA, Larpcity, Larp More Better sau VIctory - Bogdy).
+Not installed. ||| Neinstalat.
+Not installed. Latest version: {0}. ||| Neinstalat. Cea mai nouă versiune: {0}.
+Installed in {0}: {1}. Newer version {2} is out: press Install. ||| Instalat în {0}: {1}. A apărut versiunea {2}: apăsați Instalare.
+Installed in {0}: {1}. Up to date. ||| Instalat în {0}: {1}. La zi.
+Installed in {0}: {1}. ||| Instalat în {0}: {1}.
+Installed in {0}. ||| Instalat în {0}.
+Add Skip Player Inputs to which runner? ||| La ce runner adăugați Skip Player Inputs?
+No supported runner is installed yet. Install Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy first. ||| Niciun runner compatibil nu este instalat încă. Instalați mai întâi Vodka, Vodka-RDNA, Larpcity, Larp More Better sau VIctory - Bogdy.
+Close the game first, then install Skip Player Inputs. ||| Închideți mai întâi jocul, apoi instalați Skip Player Inputs.
+This Skip Player Inputs release has no SHA-256 list, so its download cannot be checked. Install it anyway? ||| Această versiune Skip Player Inputs nu are o listă SHA-256, deci descărcarea nu poate fi verificată. O instalați oricum?
+Skip Player Inputs {0} is installed in {1}. The next start goes straight into the game. ||| Skip Player Inputs {0} este instalat în {1}. Următoarea pornire duce direct în joc.
+The mod writes its log the first time the game starts with it. Start the game once, then press this again. ||| Modul își scrie jurnalul prima dată când jocul pornește cu el. Porniți jocul o dată, apoi apăsați din nou aici.
+Could not open the log: {0} ||| Jurnalul nu a putut fi deschis: {0}
+Close the game first, then remove Skip Player Inputs. ||| Închideți mai întâi jocul, apoi eliminați Skip Player Inputs.
+Remove Skip Player Inputs? Its DLL is deleted from each runner that has it. The start screen is back on the next start. ||| Eliminați Skip Player Inputs? DLL-ul său este șters din fiecare runner care îl are. Ecranul de start revine la următoarea pornire.
+No Skip Player Inputs release with larp_skip_player_inputs.dll was found. ||| Nu s-a găsit nicio versiune Skip Player Inputs cu larp_skip_player_inputs.dll.
+{0} does not match the release's SHA-256 list. The download was not used. ||| {0} nu corespunde listei SHA-256 a versiunii. Descărcarea nu a fost folosită.
+Any runner ||| Orice runner
 """;
 }
