@@ -1209,6 +1209,9 @@
                                             </StackPanel>
                                         </Border>
 
+                                        <Button x:Name="SaveProfileButton" Style="{StaticResource DockButton}"
+                                                Content="Save profiles" Margin="0,8,0,0" HorizontalAlignment="Left"
+                                                Visibility="Collapsed" Click="SaveProfileButton_Click"/>
                                         <!-- Launch is the primary action; the source actions sit beside it -->
                                         <WrapPanel Margin="0,12,0,0">
                                             <Border x:Name="LaunchLock">

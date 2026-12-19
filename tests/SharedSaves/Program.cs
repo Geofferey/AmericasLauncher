@@ -9,6 +9,17 @@ using Runner = AmericasLauncher.Services.SharedSaves.Runner;
 
 if (args is ["--private-mutation", var mutationRoot, var mutationReady, var target, var mode])
     return await GuardedGameChecks.MutateAsync(mutationRoot, mutationReady, target, mode);
+if (args is ["--named-writer-owner", var writerFixture, var writerToken])
+{
+    await GuardedGameChecks.RunNamedOwnerAsync(writerFixture, Guid.Parse(writerToken));
+    return 0;
+}
+if (args is ["--named-recovery"])
+{
+    await GuardedGameChecks.RunNamedRecoveryAsync(
+        Path.Combine(Path.GetTempPath(), "al-named-recovery-" + Guid.NewGuid().ToString("N")));
+    return 0;
+}
 
 static void Check(bool condition, string message)
 {

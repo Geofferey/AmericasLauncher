@@ -15,7 +15,7 @@ public partial class MainWindow
     // configuration change or another title becoming newer cannot silently redirect the operation.
     private List<SharedSaves.Runner> SaveRunners()
     {
-        var runners = RunnerSaveSources().Where(s => s.Saves != null)
+        var runners = RunnerSaveSources(useNamed: false).Where(s => s.Saves != null)
             .Select(s => new SharedSaves.Runner(s.RunnerId!, s.Label, s.Saves!)).ToList();
         if (FindSavesFolderIn(Path.Combine(MiniXsService.Dir, "data")) is { } saves)
             runners.Add(new("minixs", "MiniXS", saves));
@@ -37,6 +37,8 @@ public partial class MainWindow
         var redirected = IsRedirectedSaveTarget(AutoSaveVodka);
         void ConfirmSelection()
         {
+            if (selected.Any(runner => runner.Id == "vodka") && ReadSaveProfiles().Selected != null)
+                throw new IOException(Localizer.T("Select Default before adding Vodka to Shared Saves."));
             if (selected.Except(SaveRunners()).Any() || selected.Any(r => r.Id == "vodka"
                 && !ConfirmSaveTarget(AutoSaveVodka, r.Folder, redirected)))
                 throw new InvalidOperationException("A runner's saves folder changed. Refresh and choose the runners again.");

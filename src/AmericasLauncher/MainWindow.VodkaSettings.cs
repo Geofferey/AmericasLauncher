@@ -83,8 +83,11 @@ public partial class MainWindow
     }
 
     /// <summary>Changes one key's value and keeps the file's comments and other lines.</summary>
-    private static void WriteGameValue(string path, string key, string value)
+    private static void WriteGameValue(string path, string key, string value, bool leaseHeld = false)
     {
+        using var profileGate = !leaseHeld && SharedSaves.NamedProfileHome(SaveProfileRoot, RunnerCleanup.ResolveFolderAliases(path)) != null
+            ? _sharedSaves.BeginPrivateMutation() : null;
+        profileGate?.VerifyTarget(path);
         var text = File.ReadAllText(path);
         var pattern = $@"(?m)^(\s*{Regex.Escape(key)}\s*=\s*)[^\r\n]*";
         var updated = Regex.IsMatch(text, pattern)
