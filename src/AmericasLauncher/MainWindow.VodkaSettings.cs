@@ -83,23 +83,29 @@ public partial class MainWindow
     }
 
     /// <summary>Changes one key's value and keeps the file's comments and other lines.</summary>
-    private static void WriteGameValue(string path, string key, string value, bool leaseHeld = false)
+    internal static void WriteGameValue(string path, string key, string value, bool leaseHeld = false, Action? beforeReplace = null)
     {
         using var profileGate = !leaseHeld && SharedSaves.NamedProfileHome(SaveProfileRoot, RunnerCleanup.ResolveFolderAliases(path)) != null
             ? _sharedSaves.BeginPrivateMutation() : null;
         profileGate?.VerifyTarget(path);
-        var text = File.ReadAllText(path);
         var pattern = $@"(?m)^(\s*{Regex.Escape(key)}\s*=\s*)[^\r\n]*";
-        var updated = Regex.IsMatch(text, pattern)
+        string Update(string text) => Regex.IsMatch(text, pattern)
             ? Regex.Replace(text, pattern, m => m.Groups[1].Value + value)
             : text + Environment.NewLine + key + " = " + value + Environment.NewLine;
-        if (updated != text) File.WriteAllText(path, updated);
+        if (beforeReplace != null) CnfIni.Update(path, Update, beforeReplace);
+        else
+        {
+            var text = File.ReadAllText(path);
+            var updated = Update(text);
+            if (updated != text) File.WriteAllText(path, updated);
+        }
     }
 
     private void VodkaGameSettings_Click(object sender, RoutedEventArgs e)
     {
         Opened("vodkasettings");   // the New badge beside the button goes away once it is opened
-        var profile = Selected is { } selected && IsVodka(selected) ? selected : _profiles.FirstOrDefault(IsVodkaOnly);
+        var profile = Selected is { } selected && IsVodka(selected) ? selected : null;
+        var gameExe = _config.GameExe;
         var redirected = RedirectedVodkaRoot(profile);
         var path = VodkaGameSettingsPath;
         if (path == null)
@@ -115,7 +121,43 @@ public partial class MainWindow
                 "Game Settings", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        var text = File.ReadAllText(path);
+        bool named = TryNamedVodkaTarget(profile, out var target);
+        bool Confirmed() => ReferenceEquals(Selected, profile)
+            && GamePaths.SameExecutableSelection(gameExe, _config.GameExe)
+            && named == TryNamedVodkaTarget(profile, out var current)
+            && (!named || target != null && current?.Profile.Id == target.Profile.Id)
+            && string.Equals(path, VodkaGameSettingsPath, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(redirected, RedirectedVodkaRoot(profile), StringComparison.OrdinalIgnoreCase)
+            && VodkaDefaultSaves.CanWrite(path, directory: false)
+            && (named || SharedSaves.NamedProfileHome(SaveProfileRoot, RunnerCleanup.ResolveFolderAliases(path)) == null);
+
+        void Confirm()
+        {
+            if (!Confirmed()) throw new IOException("The selected Vodka settings file changed.");
+        }
+
+        bool SaveSetting(Action write)
+        {
+            try
+            {
+                if (named) _sharedSaves.ApplyNamedSettings(path, Confirmed, write);
+                else { Confirm(); write(); }
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+            {
+                Log($"Game settings: {ex.Message}");
+                return false;
+            }
+        }
+
+        string text;
+        try { Confirm(); text = File.ReadAllText(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            Log($"Game settings: {ex.Message}");
+            return;
+        }
         var ready = false;
 
         var stack = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
@@ -137,7 +179,7 @@ public partial class MainWindow
                 ?? resolution.Items[0];
             resolution.SelectionChanged += (_, _) =>
             {
-                if (!ready || resolution.SelectedItem is not ComboBoxItem item || item.Tag is not string value) return;
+                if (!ready || resolution.SelectedItem is not ComboBoxItem item || item.Tag is not string value || !Confirmed()) return;
                 if (_config.Resolution.GetValueOrDefault(VodkaKey(Selected), "default") == value) return;
                 _config.Resolution[VodkaKey(Selected)] = value;
                 _configService.Save(_config);
@@ -169,12 +211,9 @@ public partial class MainWindow
                 var (section, key, stored) = (row.Section, row.Key, row.Value);
                 bool Save(string value)
                 {
-                    try { CnfIni.Save(path, section, key, value, stored); stored = value; return true; }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
-                    {
-                        Log($"Game settings: {ex.Message}");
-                        return false;
-                    }
+                    if (!SaveSetting(() => CnfIni.Save(path, section, key, value, stored, beforeReplace: Confirm))) return false;
+                    stored = value;
+                    return true;
                 }
                 stack.Children.Add(Txt(setting.Label, 13, "Text.Body"));
                 if (setting.FreeForm)
@@ -218,11 +257,9 @@ public partial class MainWindow
             box.SelectedItem = current;
             box.SelectionChanged += (_, _) =>
             {
-                if (!ready || box.SelectedItem is not string value) return;
-                if (!string.Equals(path, VodkaGameSettingsPath, StringComparison.OrdinalIgnoreCase)
-                    || !string.Equals(redirected, RedirectedVodkaRoot(profile), StringComparison.OrdinalIgnoreCase)) return;
-                try { WriteGameValue(path, setting.Key, value); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log($"Game settings: {ex.Message}"); }
+                if (!ready || box.SelectedItem is not string value || value == current) return;
+                if (SaveSetting(() => WriteGameValue(path, setting.Key, value, leaseHeld: named, beforeReplace: Confirm))) current = value;
+                else box.SelectedItem = current;
             };
             stack.Children.Add(Txt(setting.Label, 13, "Text.Body"));
             stack.Children.Add(box);

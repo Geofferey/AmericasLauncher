@@ -172,7 +172,8 @@ internal sealed partial class SharedSaves(string root)
     internal void ApplyNamedSettings(string path, Func<bool> confirmed, Action write)
     {
         using var lease = BeginPrivateMutation();
-        if (!confirmed()) throw new IOException("The selected Vodka settings file changed.");
+        if (!confirmed() || !VodkaDefaultSaves.CanWrite(path, directory: false))
+            throw new IOException("The selected Vodka settings file changed.");
         lease.VerifyTarget(path);
         write();
     }
