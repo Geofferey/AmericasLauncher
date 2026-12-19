@@ -19,7 +19,7 @@ public partial class MainWindow
         if (ModDetailKerosene == null) return;   // still loading
         (FrameworkElement Pick, FrameworkElement Detail)[] mods =
         [
-            (ModPickWorldSmith, ModDetailWorldSmith), (ModPickTrueKeys, ModDetailTrueKeys), (ModPickMenyoo, ModDetailMenyoo),
+            (ModPickWorldSmith, ModDetailWorldSmith), (ModPickExitGame, ModDetailExitGame), (ModPickTrueKeys, ModDetailTrueKeys), (ModPickMenyoo, ModDetailMenyoo),
             (ModPickRadio, ModDetailRadio), (ModPickModmee, ModDetailModmee), (ModPickAchievements, ModDetailAchievements), (ModPickKerosene, ModDetailKerosene),
             (ModPickVarIable, ModDetailVarIable), (ModPickSixm, ModDetailSixm), (ModPickLeonida, ModDetailLeonida),
             (ModPickPandaMart, ModDetailPandaMart), (ModPickJfPcNativeControls, ModDetailJfPcNativeControls), (ModPickViceX, ModDetailViceX), (ModPickX3Gps, ModDetailX3Gps),
