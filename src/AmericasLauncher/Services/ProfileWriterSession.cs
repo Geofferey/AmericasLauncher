@@ -32,21 +32,36 @@ internal sealed class ProfileWriterSession(string path)
         catch (JsonException error) { throw new IOException(Blocked, error); }
     }
 
-    internal Guid Begin(Boot boot, bool writerHoldsLease = false)
+    internal Guid Begin(Boot boot)
     {
         if (!boot.Verified)
             throw new IOException("Cannot verify the Windows boot session.");
-        Guid job = Guid.NewGuid();
+        var job = Guid.NewGuid();
+        Publish(new Pending(job, boot), overwrite: false);
+        return job;
+    }
+
+    // The wrapper is still suspended and already owns a duplicate of the lease.
+    internal void ConfirmLeaseHandover(Guid job)
+    {
+        var pending = JsonSerializer.Deserialize<Pending>(File.ReadAllText(path));
+        if (pending is not { Boot.Verified: true, WriterHoldsLease: false } || pending.Job != job)
+            throw new IOException(Blocked);
+        Publish(pending with { WriterHoldsLease = true }, overwrite: true);
+    }
+
+    private void Publish(Pending pending, bool overwrite)
+    {
+        var job = Guid.NewGuid();
         string staging = path + "." + job.ToString("N") + ".tmp";
         try
         {
             using (var file = new FileStream(staging, FileMode.CreateNew))
             {
-                JsonSerializer.Serialize(file, new Pending(job, boot, writerHoldsLease));
+                JsonSerializer.Serialize(file, pending);
                 file.Flush(flushToDisk: true);
             }
-            File.Move(staging, path);
-            return job;
+            File.Move(staging, path, overwrite);
         }
         finally
         {
@@ -55,7 +70,7 @@ internal sealed class ProfileWriterSession(string path)
         }
     }
 
-    internal void Recover(Boot? boot, Func<Guid, bool?> queryEmpty, Action validateAndRecover)
+    internal void Recover(Boot? boot, Func<Guid, bool?> queryEmpty, Action validateAndRecover, bool leaseHeld = false)
     {
         Pending? pending;
         try
@@ -70,16 +85,11 @@ internal sealed class ProfileWriterSession(string path)
             || previous.ColdBootRecord is 0 or long.MinValue)
             throw new IOException(Blocked);
 
-        // Every caller holds the Shared Saves lease. A writer that holds its own copy of it has therefore exited,
-        // whether or not its job can still be opened.
-        if (!pending.WriterHoldsLease)
-        {
-            bool? empty = queryEmpty(job);
-            bool restarted = boot is { Verified: true, ColdBootRecord: > 0 } current
-                && current.KernelStartRecord > Math.Abs(previous.ColdBootRecord);
-            if (empty != true && (empty == false || !restarted))
-                throw new IOException(Blocked);
-        }
+        bool? empty = queryEmpty(job);
+        bool restarted = boot is { Verified: true, ColdBootRecord: > 0 } current
+            && current.KernelStartRecord > Math.Abs(previous.ColdBootRecord);
+        if (empty != true && (empty == false || !(restarted || leaseHeld && pending.WriterHoldsLease && previous.Verified)))
+            throw new IOException(Blocked);
 
         validateAndRecover();
         File.Delete(path);

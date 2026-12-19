@@ -19,9 +19,9 @@ namespace AmericasLauncher.Services;
 /// handle before it runs. The copy is the same open lock file, so the lease stays held after the launcher's handle
 /// closes (--close-on-start, a crash, Task Manager) for as long as a game process holds it: the wrapper passes it to
 /// Vodka, and Vodka passes it to the new process of an in-game relaunch (XLaunchNewGame, which inherits handles).
-/// Every holder is in this job, so the job draining and the lease freeing are the same event.
+/// The launcher still holds its original lease until session cleanup.
 /// </remarks>
-internal sealed class GuardedGameJob(Guid? sessionId = null, SafeHandle? lease = null) : IDisposable
+internal sealed class GuardedGameJob(Guid? sessionId = null, SafeHandle? lease = null, Action? confirmHandover = null) : IDisposable
 {
     internal Guid? SessionId => sessionId;
     private SafeFileHandle? _job;
@@ -74,7 +74,11 @@ internal sealed class GuardedGameJob(Guid? sessionId = null, SafeHandle? lease =
                         // The wrapper cannot start a descendant before assignment succeeds.
                         if (!PInvoke.AssignProcessToJobObject(_job, processHandle)) throw new Win32Exception();
                         // Nor before it holds the lease: a failed handover ends the suspended wrapper below.
-                        if (lease != null) HandOver(lease, processHandle);
+                        if (lease != null)
+                        {
+                            HandOver(lease, processHandle);
+                            confirmHandover?.Invoke();
+                        }
                         process = Process.GetProcessById((int)child.dwProcessId);
                         _ = process.SafeHandle; // Keep the original process identity even after the wrapper exits.
                         Input = new StreamWriter(new FileStream(writePipe, FileAccess.Write), Console.InputEncoding)

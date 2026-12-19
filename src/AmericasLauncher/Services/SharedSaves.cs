@@ -213,7 +213,7 @@ internal sealed partial class SharedSaves(string root)
                         throw new IOException("The named profile saves folder is missing. Keep all recovery copies.");
                 }
                 new ProfileWriterSession(pending).Recover(
-                    File.Exists(pending) ? WindowsBootSession.Read() : null, GuardedGameJob.QueryEmpty, RecoverSaves);
+                    File.Exists(pending) ? WindowsBootSession.Read() : null, GuardedGameJob.QueryEmpty, RecoverSaves, leaseHeld: true);
                 RecoverSaves();
             }
         }
@@ -256,8 +256,10 @@ internal sealed partial class SharedSaves(string root)
     private FileStream Lock()
     {
         FolderTransfer.CheckPath(root);
+        var leasePath = root + ".lock";
+        FolderTransfer.CheckPath(leasePath);
         Directory.CreateDirectory(Path.GetDirectoryName(root)!);
-        try { return File.Open(root + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+        try { return File.Open(leasePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
         catch (IOException ex) when ((ex.HResult & 0xffff) is 32 or 33) { throw new LeaseBusyException(ex); }
     }
 

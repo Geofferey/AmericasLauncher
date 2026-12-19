@@ -3319,14 +3319,13 @@ public partial class MainWindow : Window
             {
                 var boot = WindowsBootSession.Read() ?? throw new IOException("Cannot verify the Windows boot session.");
                 _namedRunnerLease = VerifyNamedRunner(profile);
-                named.Writer.Recover(boot, GuardedGameJob.QueryEmpty, () => RecoverNamedSaveTarget(named));
+                named.Writer.Recover(boot, GuardedGameJob.QueryEmpty, () => RecoverNamedSaveTarget(named), leaseHeld: true);
                 RecoverNamedSaveTarget(named);
                 // The verified play lease is already held. Prepare this exact
                 // profile before publishing the writer record or starting Vodka.
                 var mode = CommandLineConsoleFor(profile) == "s" ? "s" : SavedVodkaConsole(profile);
                 VodkaConsolePreset.Apply(named.Settings, VodkaProSettings, mode);
-                // The guarded job below hands the play lease to the game, so recovery needs no job query or restart.
-                _namedWriterId = named.Writer.Begin(boot, writerHoldsLease: true);
+                _namedWriterId = named.Writer.Begin(boot);
                 _runningSaveProfile = named;
             }
         }
@@ -3338,8 +3337,11 @@ public partial class MainWindow : Window
             return;
         }
         // The game gets its own copy of the play lease (GuardedGameJob), so the lease outlives the launcher.
+        var namedWriter = _runningSaveProfile?.Writer;
+        var writerId = _namedWriterId;
         var guarded = _guardedGame = guardedRoot == null ? null
-            : new GuardedGameJob(_namedWriterId, SharedSaves.LeaseOf(_sharedGames[profile.Id]));
+            : new GuardedGameJob(writerId, SharedSaves.LeaseOf(_sharedGames[profile.Id]),
+                namedWriter != null && writerId is { } id ? () => namedWriter.ConfirmLeaseHandover(id) : null);
 
         var cts = new CancellationTokenSource();
         _launchCts = cts;
