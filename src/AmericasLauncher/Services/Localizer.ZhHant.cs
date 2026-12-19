@@ -1759,5 +1759,31 @@ Larp More Better is not installed. Install it on the Larp Based page first. ||| 
 Put the runner's name in the shortcut's name ||| 在捷徑名稱中加入執行器名稱
 Off: the shortcut is named after the game only. A shortcut for another runner then gets the same name and replaces it. ||| 關閉：捷徑只以遊戲命名。為其他執行器建立的捷徑將使用相同名稱並取代它。
 Create a Desktop or Start menu shortcut that starts Larp More Better with this console. ||| 建立桌面或開始功能表捷徑，以此主機啟動 Larp More Better。
+# ---- Mods page: Skip Player Inputs
+Straight into the game, nothing pressed ||| 直接進入遊戲，無需按鍵
+Skips the two presses the game waits for before it starts: the ACCOUNT PICKER / PLAYER start screen, and the "Controller Disconnected" message that would follow it. The game goes straight from the shader compile to loading your most recent save. ||| 跳過遊戲開始前等待的兩次按鍵：ACCOUNT PICKER / PLAYER 開始畫面，以及隨後會出現的「Controller Disconnected」訊息。遊戲會從著色器編譯直接進入載入你最近的存檔。
+No input is sent or made up: the mod runs the game's own code that a press leads to. Any keyboard, mouse or controller works as usual afterwards. ||| 不會傳送或偽造任何輸入：模組執行的是按鍵所觸發的遊戲本身程式碼。之後鍵盤、滑鼠或控制器照常使用。
+Works with: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, VIctory - Bogdy. It changes the game's own code in memory, so the runner does not matter. Install asks which one gets it and copies larp_skip_player_inputs.dll into its mods folder. Game build 1.0.2.1 only: on any other build the mod changes nothing. ||| 適用於：Vodka、Vodka-RDNA、Larpcity (Community)、Larp More Better、VIctory - Bogdy。模組在記憶體中修改遊戲本身的程式碼，因此與執行器無關。安裝時會詢問要裝到哪一個，並將 larp_skip_player_inputs.dll 複製到它的 mods 資料夾。僅支援遊戲版本 1.0.2.1：在其他版本上模組不做任何變更。
+Open log ||| 開啟記錄
+Remove Skip Player Inputs ||| 移除 Skip Player Inputs
+No supported runner is installed yet (Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy). ||| 尚未安裝支援的執行器（Vodka、Vodka-RDNA、Larpcity、Larp More Better 或 VIctory - Bogdy）。
+Not installed. ||| 未安裝。
+Not installed. Latest version: {0}. ||| 未安裝。最新版本：{0}。
+Installed in {0}: {1}. Newer version {2} is out: press Install. ||| 已安裝於 {0}：{1}。新版本 {2} 已推出：請按「安裝」。
+Installed in {0}: {1}. Up to date. ||| 已安裝於 {0}：{1}。已是最新。
+Installed in {0}: {1}. ||| 已安裝於 {0}：{1}。
+Installed in {0}. ||| 已安裝於 {0}。
+Add Skip Player Inputs to which runner? ||| 要將 Skip Player Inputs 加入哪個執行器？
+No supported runner is installed yet. Install Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy first. ||| 尚未安裝支援的執行器。請先安裝 Vodka、Vodka-RDNA、Larpcity、Larp More Better 或 VIctory - Bogdy。
+Close the game first, then install Skip Player Inputs. ||| 請先關閉遊戲，再安裝 Skip Player Inputs。
+This Skip Player Inputs release has no SHA-256 list, so its download cannot be checked. Install it anyway? ||| 此 Skip Player Inputs 版本沒有 SHA-256 清單，因此無法驗證下載。仍要安裝嗎？
+Skip Player Inputs {0} is installed in {1}. The next start goes straight into the game. ||| Skip Player Inputs {0} 已安裝到 {1}。下次啟動將直接進入遊戲。
+The mod writes its log the first time the game starts with it. Start the game once, then press this again. ||| 模組會在遊戲首次搭配它啟動時寫入記錄。請先啟動一次遊戲，再按此按鈕。
+Could not open the log: {0} ||| 無法開啟記錄：{0}
+Close the game first, then remove Skip Player Inputs. ||| 請先關閉遊戲，再移除 Skip Player Inputs。
+Remove Skip Player Inputs? Its DLL is deleted from each runner that has it. The start screen is back on the next start. ||| 移除 Skip Player Inputs？它的 DLL 會從每個裝有它的執行器中刪除。下次啟動時開始畫面會恢復。
+No Skip Player Inputs release with larp_skip_player_inputs.dll was found. ||| 找不到包含 larp_skip_player_inputs.dll 的 Skip Player Inputs 版本。
+{0} does not match the release's SHA-256 list. The download was not used. ||| {0} 與該版本的 SHA-256 清單不符。未使用此下載。
+Any runner ||| 任何執行器
 """;
 }

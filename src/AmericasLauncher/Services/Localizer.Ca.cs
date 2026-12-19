@@ -1759,5 +1759,31 @@ Larp More Better is not installed. Install it on the Larp Based page first. ||| 
 Put the runner's name in the shortcut's name ||| Inclou el nom de l'executor al nom de la drecera
 Off: the shortcut is named after the game only. A shortcut for another runner then gets the same name and replaces it. ||| Desactivat: la drecera només porta el nom del joc. Una drecera per a un altre executor tindrà aleshores el mateix nom i la substituirà.
 Create a Desktop or Start menu shortcut that starts Larp More Better with this console. ||| Crea una drecera a l'Escriptori o al menú Inici que inicia Larp More Better amb aquesta consola.
+# ---- Mods page: Skip Player Inputs
+Straight into the game, nothing pressed ||| Directament al joc, sense prémer res
+Skips the two presses the game waits for before it starts: the ACCOUNT PICKER / PLAYER start screen, and the "Controller Disconnected" message that would follow it. The game goes straight from the shader compile to loading your most recent save. ||| Se salta les dues pulsacions que el joc espera abans de començar: la pantalla d'inici ACCOUNT PICKER / PLAYER i el missatge «Controller Disconnected» que vindria després. El joc passa directament de la compilació dels shaders a carregar la teva partida més recent.
+No input is sent or made up: the mod runs the game's own code that a press leads to. Any keyboard, mouse or controller works as usual afterwards. ||| No s'envia ni se simula cap entrada: el mod executa el codi del mateix joc al qual porta una pulsació. El teclat, el ratolí o el comandament funcionen després com sempre.
+Works with: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, VIctory - Bogdy. It changes the game's own code in memory, so the runner does not matter. Install asks which one gets it and copies larp_skip_player_inputs.dll into its mods folder. Game build 1.0.2.1 only: on any other build the mod changes nothing. ||| Funciona amb: Vodka, Vodka-RDNA, Larpcity (Community), Larp More Better, VIctory - Bogdy. Canvia el codi del mateix joc a la memòria, així que l'executor no importa. Instal·la pregunta quin el rep i copia larp_skip_player_inputs.dll a la seva carpeta mods. Només la versió 1.0.2.1 del joc: en qualsevol altra versió el mod no canvia res.
+Open log ||| Obre el registre
+Remove Skip Player Inputs ||| Elimina Skip Player Inputs
+No supported runner is installed yet (Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy). ||| Encara no hi ha cap executor compatible instal·lat (Vodka, Vodka-RDNA, Larpcity, Larp More Better o VIctory - Bogdy).
+Not installed. ||| No instal·lat.
+Not installed. Latest version: {0}. ||| No instal·lat. Última versió: {0}.
+Installed in {0}: {1}. Newer version {2} is out: press Install. ||| Instal·lat a {0}: {1}. Ja hi ha la versió {2}: prem Instal·la.
+Installed in {0}: {1}. Up to date. ||| Instal·lat a {0}: {1}. Actualitzat.
+Installed in {0}: {1}. ||| Instal·lat a {0}: {1}.
+Installed in {0}. ||| Instal·lat a {0}.
+Add Skip Player Inputs to which runner? ||| A quin executor vols afegir Skip Player Inputs?
+No supported runner is installed yet. Install Vodka, Vodka-RDNA, Larpcity, Larp More Better or VIctory - Bogdy first. ||| Encara no hi ha cap executor compatible instal·lat. Instal·la primer Vodka, Vodka-RDNA, Larpcity, Larp More Better o VIctory - Bogdy.
+Close the game first, then install Skip Player Inputs. ||| Tanca primer el joc i després instal·la Skip Player Inputs.
+This Skip Player Inputs release has no SHA-256 list, so its download cannot be checked. Install it anyway? ||| Aquesta versió de Skip Player Inputs no té llista SHA-256, així que la baixada no es pot comprovar. Vols instal·lar-la igualment?
+Skip Player Inputs {0} is installed in {1}. The next start goes straight into the game. ||| Skip Player Inputs {0} està instal·lat a {1}. El proper inici va directament al joc.
+The mod writes its log the first time the game starts with it. Start the game once, then press this again. ||| El mod escriu el registre la primera vegada que el joc s'inicia amb ell. Inicia el joc una vegada i torna a prémer aquí.
+Could not open the log: {0} ||| No s'ha pogut obrir el registre: {0}
+Close the game first, then remove Skip Player Inputs. ||| Tanca primer el joc i després elimina Skip Player Inputs.
+Remove Skip Player Inputs? Its DLL is deleted from each runner that has it. The start screen is back on the next start. ||| Vols eliminar Skip Player Inputs? La seva DLL s'esborra de cada executor que la tingui. La pantalla d'inici torna al proper inici.
+No Skip Player Inputs release with larp_skip_player_inputs.dll was found. ||| No s'ha trobat cap versió de Skip Player Inputs amb larp_skip_player_inputs.dll.
+{0} does not match the release's SHA-256 list. The download was not used. ||| {0} no coincideix amb la llista SHA-256 de la versió. No s'ha fet servir la baixada.
+Any runner ||| Qualsevol executor
 """;
 }
