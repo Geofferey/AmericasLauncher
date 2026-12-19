@@ -111,6 +111,7 @@ public partial class MainWindow
         string? chosen = null;
         // Height follows the number of runners: every button is listed, nothing is cut off.
         var win = NewDialog("Export Save", 420, double.NaN);
+        var vodkaSource = AutoSaveSavesFolder(AutoSaveVodka);
         win.SizeToContent = SizeToContent.Height;
         var stack = new StackPanel();
         stack.Children.Add(Txt("Choose the runner whose save you want to export."));
@@ -119,7 +120,7 @@ public partial class MainWindow
             var name = label;
             var button = new Button
             {
-                Content = name,
+                Content = name == AutoSaveVodka ? VodkaSaveLabel : name,
                 Style = (Style)FindResource("SecondaryButton"),
                 HorizontalContentAlignment = HorizontalAlignment.Left,
                 Padding = new Thickness(14, 8, 14, 8),
@@ -134,13 +135,18 @@ public partial class MainWindow
         win.ShowDialog();
         if (chosen == null || !CanModifyAutoSaves("Export Save")) return;
 
-        var saves = AutoSaveSavesFolder(chosen);
+        var saves = chosen == AutoSaveVodka ? vodkaSource : AutoSaveSavesFolder(chosen);
+        if (chosen == AutoSaveVodka && !string.Equals(saves, AutoSaveSavesFolder(chosen), StringComparison.OrdinalIgnoreCase))
+        {
+            LocBox.Show("The selected saves folder changed. Choose the source again.", "Auto Save", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         if (saves == null || !Directory.Exists(saves))
         {
             LocBox.Show("That runner no longer has a saves folder.", "Auto Save", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        var origin = SaveJunction.PointsTo(saves, _sharedSaves.Folder) ? "Shared saves" : chosen;
+        var origin = SaveJunction.PointsTo(saves, _sharedSaves.Folder) ? "Shared saves" : chosen == AutoSaveVodka ? VodkaSaveLabel : chosen;
         var stem = origin + "." + DateTime.Now.ToString("dd.MM.yyyy-HH.mm");
         var zipPath = Path.Combine(LocalSavesRoot, LocalSavePrefix + stem + ".zip");
         for (var n = 2; File.Exists(zipPath); n++)
@@ -154,6 +160,9 @@ public partial class MainWindow
             {
                 LocalSaveArchive.CheckLibrary(LocalSavesRoot);
                 Directory.CreateDirectory(LocalSavesRoot);
+                using var gate = SharedSaves.NamedProfileHome(SaveProfileRoot, RunnerCleanup.ResolveFolderAliases(saves)) != null
+                    ? _sharedSaves.BeginPrivateMutation() : null;
+                gate?.VerifyTarget(saves);
                 WriteSaveZip(saves, zipPath);
             });
             AutoSaveInfoText.Text = string.Format(Localizer.T("Exported {0}."), Path.GetFileNameWithoutExtension(zipPath)[LocalSavePrefix.Length..]);

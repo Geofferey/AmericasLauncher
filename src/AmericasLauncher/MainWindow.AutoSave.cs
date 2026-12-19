@@ -143,7 +143,7 @@ public partial class MainWindow
             var runners = new List<string>();
             if (installed.TryGetValue(AutoSaveDarner, out var d) && d == save.Name) runners.Add(AutoSaveDarner);
             if (installed.TryGetValue(AutoSaveVictory, out var v) && v == save.Name) runners.Add(AutoSaveVictory);
-            if (installed.TryGetValue(AutoSaveVodka, out var vk) && vk == save.Name) runners.Add(AutoSaveVodka);
+            if (installed.TryGetValue(AutoSaveTargetKey(AutoSaveVodka, AutoSaveSavesFolder(AutoSaveVodka)), out var vk) && vk == save.Name) runners.Add(VodkaSaveLabel);
             if (installed.TryGetValue(AutoSaveCnf, out var c) && c == save.Name) runners.Add(AutoSaveCnf);
             if (installed.TryGetValue(AutoSaveCommunity, out var cc) && cc == save.Name) runners.Add(AutoSaveCommunity);
             if (installed.TryGetValue(AutoSaveGimzzy, out var g) && g == save.Name) runners.Add(AutoSaveGimzzy);
@@ -174,7 +174,9 @@ public partial class MainWindow
             return;
         }
 
-        var darnerBox = new CheckBox { Content = "Darner", IsChecked = true, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
+        var namedSelected = TryNamedVodkaTarget(_profiles.FirstOrDefault(IsVodkaOnly), out var named);
+        var vodkaDestination = AutoSaveSavesFolder(AutoSaveVodka, forWrite: true);
+        var darnerBox = new CheckBox { Content = "Darner", IsChecked = !namedSelected, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
         var victoryBox = new CheckBox { Content = "VIctory Based Runners", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
         var ok = new Button { Content = "Install", Style = (Style)FindResource("PatriotBlueButton"), Padding = new Thickness(18, 8, 18, 8), IsDefault = true };
         var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
@@ -182,7 +184,7 @@ public partial class MainWindow
         var communityBox = new CheckBox { Content = "Community CNF-Larp", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
         var gimzzyBox = new CheckBox { Content = AutoSaveGimzzy, IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
         var amdBox = new CheckBox { Content = "Larp-AMD", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
-        var vodkaBox = new CheckBox { Content = "Vodka", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
+        var vodkaBox = new CheckBox { Content = VodkaSaveLabel, IsChecked = named != null && vodkaDestination != null, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
         var win = NewDialog("Install save", 460, 470);
         var picked = false;
         ok.Click += (_, _) =>
@@ -213,13 +215,22 @@ public partial class MainWindow
         var targets = new List<string>();
         if (darnerBox.IsChecked == true) targets.Add(AutoSaveDarner);
         if (victoryBox.IsChecked == true) targets.Add(AutoSaveVictory);
-        if (vodkaBox.IsChecked == true) targets.Add(AutoSaveVodka);
+        if (vodkaBox.IsChecked == true)
+        {
+            if (!string.Equals(vodkaDestination, AutoSaveSavesFolder(AutoSaveVodka, forWrite: true), StringComparison.OrdinalIgnoreCase))
+            {
+                LocBox.Show("The selected saves folder changed. Choose the destination again.", "Auto Save", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            targets.Add(AutoSaveVodka);
+        }
         if (cnfBox.IsChecked == true) targets.Add(AutoSaveCnf);
         if (communityBox.IsChecked == true) targets.Add(AutoSaveCommunity);
         if (amdBox.IsChecked == true) targets.Add(AutoSaveAmd);
         if (gimzzyBox.IsChecked == true) targets.Add(AutoSaveGimzzy);
         var isShared = _sharedSaves.Protection();
-        var destinations = targets.Select(label => (Label: label, Saves: AutoSaveSavesFolder(label, forWrite: true),
+        var destinations = targets.Select(label => (Label: label, Saves: label == AutoSaveVodka
+                ? vodkaDestination : AutoSaveSavesFolder(label, forWrite: true),
             Redirected: IsRedirectedSaveTarget(label))).ToList();
         if (destinations.Any(t => t.Saves is { } path && isShared(path)))
         {
@@ -283,7 +294,7 @@ public partial class MainWindow
                     ReplaceSavesFolder(mutation, zipPath, saves, () => Dispatcher.Invoke(Confirmed));
                 });
                 _saveBackupSeen.TryRemove(saves, out _);
-                _config.AutoSaveInstalled[label] = save.Name;
+                _config.AutoSaveInstalled[AutoSaveTargetKey(label, saves)] = save.Name;
                 done.Add(label);
             }
             if (disappeared.Count > 0)
@@ -295,7 +306,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            LocBox.Show("Install failed: " + ex.Message, "Auto Save", MessageBoxButton.OK, MessageBoxImage.Error);
+            LocBox.Show("Install failed: " + Localizer.T(ex.Message), "Auto Save", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -327,12 +338,18 @@ public partial class MainWindow
             button.Click += (_, _) => { result = chosen; win.Close(); };
             stack.Children.Add(button);
         }
-        foreach (var label in labels) Add(label, new List<string> { label });
+        foreach (var label in labels) Add(label == AutoSaveVodka ? VodkaSaveLabel : label, new List<string> { label });
         if (labels.Count > 1) Add("All (" + string.Join(", ", labels) + ")", new List<string>(labels));
         var close = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
         win.Content = DialogLayout(new UIElement[] { Txt("Which runner's saves do you want to bring back?", 14, "Text.Heading"), stack }, close);
         win.ShowDialog();
         return result;
+    }
+
+    private static string AutoSaveTargetKey(string label, string? saves)
+    {
+        var home = saves == null ? null : SharedSaves.NamedProfileHome(SaveProfileRoot, saves);
+        return home == null ? label : label + ":" + Path.GetFileName(home);
     }
 
     private bool IsRedirectedSaveTarget(string label) => label == AutoSaveVodka &&
@@ -369,12 +386,12 @@ public partial class MainWindow
             if (picked == null) return;
             backups = backups.Where(b => picked.Contains(b.Label)).ToList();
         }
-        var names = string.Join(", ", backups.Select(b => b.Label));
+        var names = string.Join(", ", backups.Select(b => b.Label == AutoSaveVodka ? VodkaSaveLabel : b.Label));
         // The backup is made once, at the first Install: say how old it is, so newer saves are not replaced by surprise.
         var oldest = backups.Min(b => Directory.GetLastWriteTime(b.Backup));
         if (LocBox.Show(Localizer.T($"Restore the original saves for {names}?")
                 + "\n" + Localizer.T($"The oldest backup is from {oldest:g}.")
-                + "\n\n" + Localizer.T("Your current saves will move to saves.replaced and replace any previous copy there."),
+                + "\n\n" + Localizer.T("Your current saves will be kept in a replacement recovery folder."),
                 "Re-Save", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes
             || !CanModifyAutoSaves("Re-Save"))
             return;
@@ -399,7 +416,7 @@ public partial class MainWindow
                     mutation.Replace(b.Backup, b.Saves, AutoSaveReplacedSuffix);
                 });
                 _saveBackupSeen.TryRemove(b.Saves, out _);
-                _config.AutoSaveInstalled.Remove(b.Label);
+                _config.AutoSaveInstalled.Remove(AutoSaveTargetKey(b.Label, b.Saves));
                 done.Add(b.Label);
             }
             AutoSaveInfoText.Text = "Re-Saved: " + string.Join(", ", done) + ".";
@@ -443,9 +460,5 @@ public partial class MainWindow
     /// beside it first, so a broken zip leaves the current saves folder as it was.
     /// </summary>
     private static void ReplaceSavesFolder(SharedSaves.PrivateMutation mutation, string zipPath, string saves, Func<bool> confirmed) =>
-        VerifiedZip.WithSaves(zipPath, saves, staging =>
-        {
-            if (!confirmed()) throw new IOException("The selected saves folder changed.");
-            mutation.Replace(staging, saves, AutoSaveReplacedSuffix);
-        });
+        mutation.ReplaceFromZip(zipPath, saves, AutoSaveReplacedSuffix, confirmed);
 }

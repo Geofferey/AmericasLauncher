@@ -2,6 +2,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 using Windows.Win32;
 using Windows.Win32.Foundation;
@@ -13,8 +14,9 @@ using Windows.Win32.System.Threading;
 namespace AmericasLauncher.Services;
 
 /// <summary>Tracks the guarded command wrapper, Vodka, and any in-game relaunches.</summary>
-internal sealed class GuardedGameJob : IDisposable
+internal sealed class GuardedGameJob(Guid? sessionId = null) : IDisposable
 {
+    internal Guid? SessionId => sessionId;
     private SafeFileHandle? _job;
     internal StreamWriter? Input { get; private set; }
     private volatile bool _writerMayBeRunning;
@@ -22,8 +24,8 @@ internal sealed class GuardedGameJob : IDisposable
 
     internal unsafe Process Start(ProcessStartInfo start)
     {
-        _job = PInvoke.CreateJobObject(null, (string)null!);
-        if (_job.IsInvalid) throw new Win32Exception();
+        _job = PInvoke.CreateJobObject(null, sessionId is { } id ? Name(id) : null!);
+        if (_job.IsInvalid || sessionId != null && Marshal.GetLastPInvokeError() == 183) throw new Win32Exception();
 
         var inherit = new SECURITY_ATTRIBUTES { nLength = (uint)sizeof(SECURITY_ATTRIBUTES), bInheritHandle = true };
         if (!PInvoke.CreatePipe(out var readPipe, out var writePipe, inherit, 0))
@@ -94,11 +96,23 @@ internal sealed class GuardedGameJob : IDisposable
         }
     }
 
-    private unsafe bool IsEmpty()
+    private static string Name(Guid id) => @"Global\AmericasLauncher.SaveProfile." + id.ToString("N");
+
+    internal static bool? QueryEmpty(Guid id)
+    {
+        const uint jobObjectQuery = 4;
+        using var job = PInvoke.OpenJobObject(jobObjectQuery, false, Name(id));
+        // The last handle can disappear while a writer survives.
+        return job.IsInvalid ? null : QueryEmpty(job);
+    }
+
+    private bool IsEmpty() => QueryEmpty(_job!) == true;
+
+    private static unsafe bool? QueryEmpty(SafeFileHandle job)
     {
         JOBOBJECT_BASIC_ACCOUNTING_INFORMATION info;
-        return PInvoke.QueryInformationJobObject(_job!, JOBOBJECTINFOCLASS.JobObjectBasicAccountingInformation,
-            new Span<byte>(&info, sizeof(JOBOBJECT_BASIC_ACCOUNTING_INFORMATION))) && info.ActiveProcesses == 0;
+        return PInvoke.QueryInformationJobObject(job, JOBOBJECTINFOCLASS.JobObjectBasicAccountingInformation,
+            new Span<byte>(&info, sizeof(JOBOBJECT_BASIC_ACCOUNTING_INFORMATION))) ? info.ActiveProcesses == 0 : null;
     }
 
     internal async Task WaitForExitAsync()

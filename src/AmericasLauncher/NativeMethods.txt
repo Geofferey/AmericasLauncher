@@ -28,6 +28,7 @@ DeviceIoControl
 FSCTL_SET_REPARSE_POINT
 IO_REPARSE_TAG_MOUNT_POINT
 CreateJobObjectW
+OpenJobObjectW
 AssignProcessToJobObject
 QueryInformationJobObject
 JOBOBJECT_BASIC_ACCOUNTING_INFORMATION

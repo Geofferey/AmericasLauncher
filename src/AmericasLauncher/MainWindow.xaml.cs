@@ -2882,6 +2882,7 @@ public partial class MainWindow : Window
         if (!ReferenceEquals(_launchCts, cts) || _guardedGame is { CanRelease: false }) return;
         _launchCts = null;
         var guarded = _guardedGame;
+        EndNamedWriter();
         guarded?.Dispose();
         _guardedGame = null;
         if (_launchProfile?.Id is { } playKey)
@@ -2890,6 +2891,7 @@ public partial class MainWindow : Window
             else if (guarded != null) EndSharedPlay(playKey);
         }
         _launchProfile = null;
+        _runningSaveProfile = null;
         _stopRequested = false;
         _runningProcess = null;
         SetLogInputSender(null);
@@ -3005,6 +3007,7 @@ public partial class MainWindow : Window
 
     private void UpdateRunnerLegendAndButtons(RunnerProfile? profile)
     {
+        UpdateSaveProfileButton(profile);
         ApplyRunnerLegendAndButtons(profile);
         HideLinkedActions(profile);
         RefreshLocationBars();
@@ -3279,6 +3282,16 @@ public partial class MainWindow : Window
 
         var configuredExe = _config.GameExe;
         var exe = Path.GetFullPath(configuredExe);
+        Guid? requestedSaveProfile = null;
+        try
+        {
+            if (IsVodkaOnly(profile)) requestedSaveProfile = ReadSaveProfiles().Selected;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            LocBox.Show(Localizer.T(error.Message), "Save profiles", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
 
         // Vodka cannot start without the Direct3D 12 runtime next to vodka.exe: get it first (#625, #647).
         if (IsVodka(profile) && !await EnsureVodkaD3D12Async(profile)) return;
@@ -3296,7 +3309,29 @@ public partial class MainWindow : Window
             return;
         }
         if (!BeginSharedPlay(profile.Id, DiscordBuildName(profile), guardedRoot, exe)) return;
-        var guarded = _guardedGame = guardedRoot == null ? null : new GuardedGameJob();
+        try
+        {
+            var named = NamedVodkaTarget(profile, exe);
+            if (named?.Profile.Id != requestedSaveProfile)
+                throw new IOException("The selected save profile changed while preparing to launch. Start Play again.");
+            if (named != null)
+            {
+                var boot = WindowsBootSession.Read() ?? throw new IOException("Cannot verify the Windows boot session.");
+                _namedRunnerLease = VerifyNamedRunner(profile);
+                named.Writer.Recover(boot, GuardedGameJob.QueryEmpty, () => RecoverNamedSaveTarget(named));
+                RecoverNamedSaveTarget(named);
+                _namedWriterId = named.Writer.Begin(boot);
+                _runningSaveProfile = named;
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            EndNamedWriter();
+            EndSharedPlay(profile.Id);
+            LocBox.Show(Localizer.T(error.Message), "Save profiles", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var guarded = _guardedGame = guardedRoot == null ? null : new GuardedGameJob(_namedWriterId);
 
         var cts = new CancellationTokenSource();
         _launchCts = cts;
@@ -3307,6 +3342,7 @@ public partial class MainWindow : Window
             DiscordRpcService.SetBuild(DiscordBuildName(profile));
             PlayTimeStart(profile.Id, DiscordBuildName(profile));
             SetLaunchUi(true);
+            UpdateSaveProfileButton(profile);
             if (IsBogdy(profile))
             {
                 await BogdyLaunchAsync(profile, cts.Token);
@@ -3330,7 +3366,8 @@ public partial class MainWindow : Window
                 gpu: SelectedGpu,
                 useRecommended: _config.UseRecommended,
                 onProblem: problem => ShowRunProblem(problem, Log),
-                guarded: guarded);
+                guarded: guarded, namedDataRoot: _runningSaveProfile?.Root,
+                verifiedExecutable: _namedRunnerLease?.Name);
 
             // Stop was clicked just as the game process was being started: close it right away.
             if (!ReferenceEquals(_launchCts, cts))

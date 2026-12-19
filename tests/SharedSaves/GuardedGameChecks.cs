@@ -183,4 +183,221 @@ internal static class GuardedGameChecks
         second.Disable();
         Console.WriteLine("Passed guarded failed start, wrapper exit, normal writer exit, Stop and cross-instance locking");
     }
+
+    internal static async Task RunNamedRecoveryAsync(string fixture)
+    {
+        Directory.CreateDirectory(fixture);
+        var store = new SharedSaves(Path.Combine(fixture, "shared-saves"));
+        var catalog = Path.Combine(fixture, "save-profiles");
+        var alex = Path.Combine(catalog, Guid.NewGuid().ToString("N"));
+        var blair = Path.Combine(catalog, Guid.NewGuid().ToString("N"));
+        var saves = Path.Combine(alex, "data", "7952987A", "saves");
+        var other = Path.Combine(blair, "data", "7952987A", "saves");
+        Directory.CreateDirectory(saves);
+        Directory.CreateDirectory(other);
+        var defaultData = Path.Combine(fixture, "default-data");
+        var cache = Path.Combine(fixture, "cache");
+        var defaults = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["LARP_DATA_DIR"] = defaultData,
+            ["LARP_CACHE_DIR"] = cache
+        };
+        var environment = new Dictionary<string, string?>(defaults, StringComparer.OrdinalIgnoreCase);
+        LaunchService.ApplyNamedVodkaDataRoot(environment, Path.Combine(alex, "data"));
+        if (environment["LARP_DATA_DIR"] != Path.Combine(alex, "data")
+            || environment["LARP_CACHE_DIR"] != cache || defaults["LARP_DATA_DIR"] != defaultData)
+            throw new Exception("Named launch environment leaked into Default or the shared cache.");
+        if (!environment.TryGetValue("LARP_MNK_BINDINGS", out var bindings)
+            || bindings != Path.Combine(alex, "data", "bindings.ini")
+            || defaults.ContainsKey("LARP_MNK_BINDINGS") || File.Exists(bindings))
+            throw new Exception("Named controls must use a fresh private bindings path.");
+        try
+        {
+            LaunchService.ApplyNamedVodkaDataRoot(environment, "relative");
+            throw new Exception("A relative private data root was accepted.");
+        }
+        catch (IOException) { }
+        File.WriteAllText(Path.Combine(saves, "fixture"), "old");
+        var boot = WindowsBootSession.Read() ?? throw new Exception("Unable to read boot identity on verification host.");
+        var session = new ProfileWriterSession(Path.Combine(alex, "writer.json"));
+        Guid token;
+        using (store.BeginPrivateMutation())
+            token = session.Begin(boot);
+
+        static void Reject(Action operation)
+        {
+            try { operation(); }
+            catch (IOException) { return; }
+            throw new Exception("Unsafe operation was accepted.");
+        }
+
+        string privateData = Path.Combine(alex, "data");
+        Reject(() => ProfileLaunchPaths.Verify(environment, fixture, catalog));
+        Reject(() => ProfileLaunchPaths.Verify(environment, fixture, catalog, privateData, Guid.NewGuid()));
+        using (store.BeginPrivateMutation())
+            ProfileLaunchPaths.Verify(environment, fixture, catalog, privateData, token);
+        ProfileLaunchPaths.Verify(defaults, fixture, catalog);
+        var alias = Path.Combine(fixture, "alias");
+        SaveJunction.Create(alias, privateData);
+        try
+        {
+            var child = new ProcessStartInfo { WorkingDirectory = fixture, UseShellExecute = false };
+            child.Environment.Clear();
+            child.Environment["LARP_DATA_DIR"] = "alias"; // Effective inherited/merged child environment.
+            Reject(() => ProfileLaunchPaths.Verify(child.Environment, fixture, catalog));
+            child.Environment["LARP_DATA_DIR"] = Path.Combine(alias, "not-created-yet");
+            Reject(() => ProfileLaunchPaths.Verify(child.Environment, fixture, catalog));
+        }
+        finally { SaveJunction.Remove(alias, privateData); }
+        if (!LaunchService.NamedVodkaArgumentsAllowed("-skipToIIS")
+            || LaunchService.NamedVodkaArgumentsAllowed("-skipToIIS --data other")
+            || !LaunchService.NamedVodkaArgumentsAllowed(null))
+            throw new Exception("Named play does not preserve the built-in argument allowlist.");
+        LaunchService.CheckProfileShellArguments("run \"C:\\Game & Test\\game.exe\" --execute");
+        Reject(() => LaunchService.CheckProfileShellArguments("run game.exe & set LARP_DATA_DIR=other"));
+
+        static void Blocked(Action operation)
+        {
+            try { operation(); }
+            catch (IOException ex) when (ex.Message == ProfileWriterSession.Blocked) { return; }
+            throw new Exception("Writer recovery incorrectly allowed access.");
+        }
+
+        File.WriteAllText(Path.Combine(fixture, "run.cmd"), """
+            @echo off
+            start "" /b powershell.exe -NoProfile -NonInteractive -Command "$PID | Set-Content pid; for ($i = 0; $i -lt 300 -and -not (Test-Path finish); $i++) { Start-Sleep -Milliseconds 100 }"
+            """);
+        var start = new ProcessStartInfo(Environment.ProcessPath!) { WorkingDirectory = fixture, UseShellExecute = false };
+        if (Path.GetFileNameWithoutExtension(start.FileName).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+            start.ArgumentList.Add(typeof(GuardedGameChecks).Assembly.Location);
+        start.ArgumentList.Add("--named-writer-owner");
+        start.ArgumentList.Add(fixture);
+        start.ArgumentList.Add(token.ToString("N"));
+        using var owner = Process.Start(start) ?? throw new Exception("Could not start synthetic writer owner.");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        try
+        {
+            int pid;
+            while (!File.Exists(Path.Combine(fixture, "pid"))
+                || !int.TryParse(File.ReadAllText(Path.Combine(fixture, "pid")), out pid))
+                await Task.Delay(100, timeout.Token);
+            using var writer = Process.GetProcessById(pid);
+            if (GuardedGameJob.QueryEmpty(token) != false) throw new Exception("Live descendant was not observed.");
+            owner.Kill();
+            await owner.WaitForExitAsync(timeout.Token);
+            var jobAfterKill = GuardedGameJob.QueryEmpty(token);
+            if (writer.HasExited || jobAfterKill == true)
+                throw new Exception("The synthetic writer did not survive its owner, or its job incorrectly appeared empty.");
+            using (var mutation = store.BeginPrivateMutation())
+            {
+                Blocked(() => mutation.VerifyTarget(saves));
+                mutation.VerifyTarget(other);
+            }
+            Reject(() => ProfileLaunchPaths.Verify(environment, fixture, catalog));
+            File.WriteAllText(Path.Combine(fixture, "finish"), "");
+            await writer.WaitForExitAsync(timeout.Token);
+        }
+        finally
+        {
+            File.WriteAllText(Path.Combine(fixture, "finish"), "");
+            if (!owner.HasExited)
+            {
+                owner.Kill();
+                await owner.WaitForExitAsync();
+            }
+        }
+
+        using (var mutation = store.BeginPrivateMutation())
+        {
+            // Inject a missing job query to test the uncertainty rule even if Windows
+            // still permits reopening a now-empty job on this machine.
+            Blocked(() => session.Recover(boot, _ => null, () => { }));
+            session.Recover(boot with { KernelStartRecord = Math.Abs(boot.ColdBootRecord) + 1, ColdBootRecord = Math.Abs(boot.ColdBootRecord) + 2 },
+                GuardedGameJob.QueryEmpty, () => ProfileSaveReplacement.Recover(saves));
+            mutation.VerifyTarget(saves);
+            var staged = saves + ".new";
+            Directory.CreateDirectory(staged);
+            File.WriteAllText(Path.Combine(staged, "fixture"), "replacement");
+            string aside = saves + ".replaced." + Guid.NewGuid().ToString("N");
+            File.WriteAllText(saves + ".replacement.json", System.Text.Json.JsonSerializer.Serialize(new
+            {
+                Ready = Path.GetFileName(staged), Aside = Path.GetFileName(aside),
+                OriginalHash = SaveScanner.ContentHash(saves), ReplacementHash = SaveScanner.ContentHash(staged)
+            }));
+            Directory.Move(saves, aside);
+            if (!ProfileSaveReplacement.CanOffer(saves) || ProfileSaveReplacement.CanOffer(Path.Combine(alex, "missing")))
+                throw new Exception("Save-tool discovery omitted a journaled target or accepted an unexplained absence.");
+            var zip = Path.Combine(fixture, "import.zip");
+            using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+            using (var output = new StreamWriter(archive.CreateEntry("saves/fixture").Open()))
+                output.Write("replacement");
+            mutation.ReplaceFromZip(zip, saves, ".replaced", () => ProfileSaveReplacement.CanOffer(saves));
+            if (File.ReadAllText(Path.Combine(saves, "fixture")) != "replacement" || !Directory.Exists(other))
+                throw new Exception("Named replacement retry changed the wrong target.");
+            if (!Directory.GetDirectories(Path.GetDirectoryName(saves)!, "saves.replaced.*")
+                .Any(folder => File.ReadAllText(Path.Combine(folder, "fixture")) == "old"))
+                throw new Exception("The original progression was not preserved through recovery and ZIP replacement.");
+        }
+
+        var historyPath = Path.Combine(alex, "backups");
+        Directory.CreateDirectory(historyPath);
+        var first = new SaveBackupStore(historyPath);
+        var second = new SaveBackupStore(historyPath);
+        var pendingDeletion = Path.Combine(historyPath, "backup-fixture.zip.deleting");
+        File.WriteAllText(pendingDeletion, "rotation");
+        store.UseBackupHistory(first, () =>
+        {
+            Task.Run(() => Reject(() => new SharedSaves(Path.Combine(fixture, "shared-saves"))
+                .UseBackupHistory(second, second.List))).GetAwaiter().GetResult();
+            if (!File.Exists(pendingDeletion)) throw new Exception("Concurrent history swept a staged rotation.");
+            return true;
+        });
+        store.UseBackupHistory(second, second.List);
+        if (File.Exists(pendingDeletion)) throw new Exception("History did not sweep after the rotation lease was released.");
+        var linkedHistory = Path.Combine(blair, "backups");
+        SaveJunction.Create(linkedHistory, historyPath);
+        try { Reject(() => store.UseBackupHistory(new SaveBackupStore(linkedHistory), () => true)); }
+        finally { SaveJunction.Remove(linkedHistory, historyPath); }
+
+        var settings = Path.Combine(Path.GetDirectoryName(saves)!, "settings.ini");
+        bool pinned = true;
+        bool applied = false;
+        using (store.BeginPrivateMutation())
+            Reject(() => store.ApplyNamedSettings(settings, () => pinned, () => applied = true));
+        if (applied) throw new Exception("Queued settings were applied during play.");
+        pinned = false;
+        Reject(() => store.ApplyNamedSettings(settings, () => pinned, () => applied = true));
+        if (applied) throw new Exception("A stale settings target was applied.");
+        pinned = true;
+        store.ApplyNamedSettings(settings, () => pinned, () => File.WriteAllText(settings, "queued"));
+        if (File.ReadAllText(settings) != "queued") throw new Exception("Pinned settings did not apply when idle.");
+
+        List<SaveBackupStore.Entry> history = [new() { Source = "Vodka" }, new() { Source = "Darner" }];
+        if (AmericasLauncher.MainWindow.IndependentHistory(history, true).Single().Source != "Darner"
+            || AmericasLauncher.MainWindow.IndependentHistory(history, false).Count != 2)
+            throw new Exception("Named history exposed Default or hid unrelated backups.");
+        var now = DateTime.UtcNow;
+        AmericasLauncher.MainWindow.ScannedSource Source(string label, double progress, DateTime time) =>
+            new(new(label, null, fixture, false, null),
+                new([new("SARC0001", 1, label, time, progress, false)], time, progress, label, 1, 1, time), null);
+        var vodka = Source("Vodka", .2, now);
+        var darner = Source("Darner", .8, now.AddDays(-1));
+        var named = Source("Alex", .1, now);
+        if (AmericasLauncher.MainWindow.PickBestSave([vodka, darner], false) != darner
+            || AmericasLauncher.MainWindow.PickBestSave([vodka, darner], true) != vodka
+            || AmericasLauncher.MainWindow.PickBestSave([vodka, darner], false, named) != named)
+            throw new Exception("Default backup priority or named session attribution changed.");
+        Console.WriteLine("All five named profile review regression checks passed.");
+    }
+
+    internal static async Task RunNamedOwnerAsync(string fixture, Guid token)
+    {
+        using var lease = new SharedSaves(Path.Combine(fixture, "shared-saves")).BeginPrivateMutation();
+        using var job = new GuardedGameJob(token);
+        using var wrapper = job.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"), "/d /c run.cmd")
+        {
+            WorkingDirectory = fixture, CreateNoWindow = true, UseShellExecute = false
+        });
+        await job.WaitForExitAsync();
+    }
 }
