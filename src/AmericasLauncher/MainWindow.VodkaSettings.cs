@@ -192,7 +192,7 @@ public partial class MainWindow
             if (!annotated.Any(r => r.Key == "display_mode")) AddResolution();
             foreach (var row in annotated)
             {
-                var target = VodkaDualSenseKeys.Contains(row.Key) ? dualSense
+                var tab = VodkaDualSenseKeys.Contains(row.Key) ? dualSense
                     : VodkaGraphicsKeys.Contains(row.Key) ? graphics
                     : VodkaAdvancedKeys.Contains(row.Key) ? advanced
                     : stack;
@@ -212,7 +212,7 @@ public partial class MainWindow
                         return false;
                     }
                 }
-                target.Children.Add(Txt(setting.Label, 13, "Text.Body"));
+                tab.Children.Add(Txt(setting.Label, 13, "Text.Body"));
                 if (setting.FreeForm)
                 {
                     // A value of the user's own, such as a folder: typed, then applied.
@@ -228,7 +228,7 @@ public partial class MainWindow
                     };
                     line.Children.Add(apply);
                     line.Children.Add(field);
-                    target.Children.Add(line);
+                    tab.Children.Add(line);
                     continue;
                 }
                 var box = new ComboBox { Style = (Style)FindResource("ModernComboBox"), Margin = new Thickness(0, 4, 0, 10), ToolTip = setting.Hint };
@@ -241,7 +241,7 @@ public partial class MainWindow
                     if (!ready || box.SelectedItem is not ComboBoxItem { Tag: string value } || value == stored) return;
                     if (!Save(value)) box.SelectedItem = Item(stored);
                 };
-                target.Children.Add(box);
+                tab.Children.Add(box);
                 if (key == "display_mode") AddResolution();
             }
         }
