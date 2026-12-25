@@ -310,7 +310,8 @@ public partial class MainWindow
         var name = card?.Title ?? "";
         if (QuickPlayRunnerName != null) QuickPlayRunnerName.Text = name;
 
-        OneClickInfoText.Text = card switch
+        // The favourite on Launch Games names its game here (MainWindow.Games.cs).
+        OneClickInfoText.Text = card is { } shown && FavoriteQuickPlayText(shown) is { } favorite ? favorite : card switch
         {
             null => "Set up once: pick a runner and its settings. After that it is just Check Update, Build and Play.",
             { Cnf: CnfRunner.Gimzzy } => name,
@@ -816,6 +817,7 @@ public partial class MainWindow
 
     private void OneClickPlay_Click(object sender, RoutedEventArgs e)
     {
+        if (!UseFavoriteForQuickPlay()) return;   // the favourite game is the one Quick Play plays
         if (IsQuickPlayLmb)
         {
             _ = PlayQuickLmbAsync();   // MainWindow.Lmb.cs
@@ -870,6 +872,7 @@ public partial class MainWindow
     {
         OneClickPlayMenu.IsOpen = false;
         if (QuickPlayCnfRunner is not { } cnfRunner) return;
+        if (!UseFavoriteForQuickPlay()) return;   // the Series S / X menu starts here, not through Play
         if (!TryOpenCnfCard(cnfRunner)) return;
         if (cnfRunner == CnfRunner.Gimzzy)
         {

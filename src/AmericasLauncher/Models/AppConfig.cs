@@ -107,6 +107,9 @@ public sealed class AppConfig
     /// <summary>The games the player added, each with its runner (GameEntry). The game above becomes the first one.</summary>
     public List<GameEntry> Games { get; set; } = new();
 
+    /// <summary>Launch Games: the one game starred. Quick Play on Home plays it with its runner ("" = none).</summary>
+    public string FavoriteGameId { get; set; } = "";
+
     /// <summary>The first-start search found the game and the player answered: it does not run by itself again.</summary>
     public bool GameSearchDone { get; set; }
     public string SelectedRunnerId { get; set; } = RunnerIds.Darner;

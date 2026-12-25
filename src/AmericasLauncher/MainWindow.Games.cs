@@ -91,7 +91,86 @@ public partial class MainWindow
     private void FillGamesList(GameEntry? selected)
     {
         GamesCardList.Children.Clear();
-        foreach (var game in _config.Games) GamesCardList.Children.Add(GameListCard(game, game == selected));
+        // The favourite first, as the starred runners are on Runners.
+        foreach (var game in _config.Games.OrderByDescending(IsFavoriteGame))
+            GamesCardList.Children.Add(GameListCard(game, game == selected));
+    }
+
+    // ---- The favourite: Quick Play on Home ------------------------------------------------------------------------
+
+    private GameEntry? FavoriteGame => _config.Games.FirstOrDefault(IsFavoriteGame);
+
+    private bool IsFavoriteGame(GameEntry game) => game.Id == _config.FavoriteGameId;
+
+    /// <summary>
+    /// One game can be the favourite. Starring it makes Quick Play on Home play it: the game becomes the one the runners
+    /// start (so Home shows its picture) and its runner becomes Quick Play's. Un-starring leaves Quick Play as it is.
+    /// </summary>
+    private void ToggleFavoriteGame(GameEntry game)
+    {
+        if (IsFavoriteGame(game))
+        {
+            _config.FavoriteGameId = "";
+            _configService.Save(_config);
+            UpdateOneClickState();
+            OpenGamesPage();
+            return;
+        }
+        if (game.RunnerId.Length == 0 || _runnerRegistry.FindCard(game.RunnerId) == null)
+        {
+            LocBox.Show($"Choose the runner that plays {game.Name} first, under Actions. Quick Play on Home plays the favourite with it.",
+                GamesCaption, MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (!UseGameForRunners(game)) return;
+        _config.FavoriteGameId = game.Id;
+        UseFavoriteRunnerForQuickPlay();
+        _selectedGameId = game.Id;
+        OpenGamesPage();
+    }
+
+    /// <summary>Quick Play plays the favourite's runner. Saves the settings.</summary>
+    private void UseFavoriteRunnerForQuickPlay()
+    {
+        if (FavoriteGame is { RunnerId.Length: > 0 } favorite && !SameId(_config.OneClickRunnerId, favorite.RunnerId))
+        {
+            _config.OneClickRunnerId = favorite.RunnerId;
+            _quickPlayUpdateReady = false;
+        }
+        _configService.Save(_config);
+        UpdateOneClickState();
+    }
+
+    /// <summary>
+    /// Before Quick Play starts: the favourite becomes the game the runners start, when Quick Play still plays its
+    /// runner. False when the player declines the change of Game Folder.
+    /// </summary>
+    private bool UseFavoriteForQuickPlay() =>
+        FavoriteGame is not { } favorite || !SameId(favorite.RunnerId, _config.OneClickRunnerId) || UseGameForRunners(favorite);
+
+    /// <summary>Home's line for Quick Play: the favourite and its runner, when Quick Play plays them.</summary>
+    private string? FavoriteQuickPlayText(RunnerCard card) =>
+        FavoriteGame is { } favorite && SameId(favorite.RunnerId, card.RunnerId) ? $"{favorite.Name} with {card.Title}" : null;
+
+    private Button FavoriteStar(GameEntry game)
+    {
+        var favorite = IsFavoriteGame(game);
+        var glyph = new TextBlock { Text = favorite ? "\uE735" : "\uE734", FontSize = 14 };
+        glyph.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Icon");
+        var star = new Button
+        {
+            Style = (Style)FindResource("CardStarButton"), Content = glyph, Width = 24, Height = 24, Margin = new Thickness(6, 0, 6, 0),
+            VerticalAlignment = VerticalAlignment.Center, Opacity = favorite ? 1 : 0.55,
+            ToolTip = favorite ? "Favourite: Quick Play on Home plays it. Click to remove." : "Make this the favourite: Quick Play on Home plays it."
+        };
+        if (favorite) star.SetResourceReference(ForegroundProperty, "Accent.Gold");
+        AutomationProperties.SetName(star, "Favourite");
+        star.Click += (_, e) =>
+        {
+            e.Handled = true;   // the card itself does not open
+            ToggleFavoriteGame(game);
+        };
+        return star;
     }
 
     /// <summary>A card like a runner's on Launch Game: the game's logo, its name and the runner that plays it.</summary>
@@ -129,6 +208,10 @@ public partial class MainWindow
         Grid.SetColumn(text, 1);
         row.Children.Add(tile);
         row.Children.Add(text);
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var star = FavoriteStar(game);
+        Grid.SetColumn(star, 2);
+        row.Children.Add(star);
 
         // CnfVariantCard highlights the card whose Tag is "Selected", as on Launch Game.
         var card = new Button { Style = (Style)FindResource("CnfVariantCard"), Content = row, Tag = selected ? "Selected" : null };
@@ -234,7 +317,8 @@ public partial class MainWindow
         if (_gamesFilling || SelectedGame is not { } game || GameRunnerBox.SelectedItem is not ComboBoxItem { Tag: string id }) return;
         if (SameId(id, game.RunnerId)) return;
         game.RunnerId = id;
-        _configService.Save(_config);
+        if (IsFavoriteGame(game) && id.Length > 0) UseFavoriteRunnerForQuickPlay();   // Quick Play follows the favourite
+        else _configService.Save(_config);
         // Open the new runner after the drop-down has closed: replacing its items while it handles the click would reopen it.
         Dispatcher.BeginInvoke(OpenGamesPage);
     }
@@ -355,6 +439,7 @@ public partial class MainWindow
         if (answer != MessageBoxResult.OK) return;
         var index = _config.Games.IndexOf(game);
         _config.Games.Remove(game);
+        if (IsFavoriteGame(game)) _config.FavoriteGameId = "";   // Quick Play keeps its runner
         _configService.Save(_config);
         _selectedGameId = _config.Games.Count == 0 ? "" : _config.Games[Math.Min(index, _config.Games.Count - 1)].Id;
         OpenGamesPage();
