@@ -33,6 +33,7 @@
     <InternalsVisibleTo Include="ReleaseDownload" />
     <InternalsVisibleTo Include="DownloadCheckChecks" />
     <InternalsVisibleTo Include="CustomShadersChecks" />
+    <InternalsVisibleTo Include="GameIdentityChecks" />
     <Content Include="Data\runners.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
