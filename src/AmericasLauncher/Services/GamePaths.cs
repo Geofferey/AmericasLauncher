@@ -21,6 +21,10 @@ internal static class GamePaths
     private static readonly string[] NotTheGame =
         { "AmericasLauncher.exe", "vodka.exe", "vodka-launcher.exe", "darner.exe", "victory.exe", "larp.exe", "MiniXS.exe", "foxhound.exe" };
 
+    /// <summary>The exe is the launcher or a runner: a player picked it as the game.</summary>
+    internal static bool IsLauncherOrRunner(string exe) =>
+        NotTheGame.Contains(Path.GetFileName(exe), StringComparer.OrdinalIgnoreCase);
+
     internal const string RunnerAsGame =
         "Game Exe is the launcher or a runner, not the game. In Settings, select the game's own .exe (usually game_scarlett_master.exe).";
 
@@ -55,7 +59,7 @@ internal static class GamePaths
         if (string.IsNullOrWhiteSpace(folder) || !Path.IsPathFullyQualified(folder) || !Directory.Exists(folder))
             return "In Settings, select the folder containing your game files.";
         if (!GameExeExists(exe) || !InsideGameFolder(folder, exe)) return ChooseGameExe;
-        if (NotTheGame.Contains(Path.GetFileName(exe), StringComparer.OrdinalIgnoreCase)) return RunnerAsGame;
+        if (IsLauncherOrRunner(exe)) return RunnerAsGame;
         return Is32BitProgram(exe) ? NotThe64BitGame : null;
     }
 }
