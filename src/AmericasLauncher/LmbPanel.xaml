@@ -36,7 +36,7 @@
                             <!-- Name and description, just above the console -->
                             <DockPanel Grid.Row="1" LastChildFill="False">
                                 <StackPanel x:Name="BannerText" DockPanel.Dock="Bottom" HorizontalAlignment="Left" MaxWidth="680">
-                                    <TextBlock Text="{Binding Title, Source={x:Static models:BuiltInRunners.Lmb}}" FontFamily="{DynamicResource Font.Display}" FontSize="{StaticResource Type.Display}"
+                                    <TextBlock x:Name="BannerName" Text="{Binding Title, Source={x:Static models:BuiltInRunners.Lmb}}" FontFamily="{DynamicResource Font.Display}" FontSize="{StaticResource Type.Display}"
                                                FontWeight="Bold" Foreground="{DynamicResource Text.Heading}" TextWrapping="Wrap"/>
                                     <TextBlock Text="Pick a preset, get the runtime files, install or update, then Launch Game."
                                                FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.BodyMuted}"
