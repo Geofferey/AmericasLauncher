@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using AmericasLauncher.Models;
@@ -20,6 +21,19 @@ public partial class MainWindow
     private RunnerProfile? SelectedProfile => _selection.Current?.Profile;
 
     private void SyncRunnerNavigation()
+    {
+        // Launch Games shows this page too, with the game list (MainWindow.Games.cs). Leaving it for a runner list on
+        // the same card raises no card change, so the lists and the name are put back here.
+        var leftGames = _runnerPageShowsGames && !GamesPageOpen;
+        _runnerPageShowsGames = GamesPageOpen;
+        if (GamesPageOpen) { OpenGamesPage(); return; }
+        SyncRunnerLists();
+        if (leftGames && _selection.Current != null) UpdateRunnerView();
+    }
+
+    private bool _runnerPageShowsGames;
+
+    private void SyncRunnerLists()
     {
         if (OtherRunnersNavButton.IsChecked == true)
         {
@@ -67,15 +81,16 @@ public partial class MainWindow
         if (card.Page == RunnerPage.OtherRunners && !_otherRunners.Contains(card)) return false;
         if (card.Cnf is { } variant && CnfHoldsPage && variant != CnfActive) return false;
         if (!card.IsLmb && !HideLmbPanel()) return false;
+        // On Launch Games the card is the game's runner: the page stays Launch Games.
         if (card.Page == RunnerPage.LaunchGame)
         {
             _selection.ShowLaunchGameCard(card);
-            LaunchGameNavButton.IsChecked = true;
+            if (!GamesPageOpen) LaunchGameNavButton.IsChecked = true;
         }
         else
         {
             SelectOtherRunner(card);
-            OtherRunnersNavButton.IsChecked = true;
+            if (!GamesPageOpen) OtherRunnersNavButton.IsChecked = true;
         }
         return _selection.Current == card;
     }
@@ -131,11 +146,9 @@ public partial class MainWindow
         }
 
         var isLaunchGame = card.Page == RunnerPage.LaunchGame;
-        OtherRunnersLibrary.Visibility = isLaunchGame ? Visibility.Collapsed : Visibility.Visible;
-        LaunchGameLibrary.Visibility = isLaunchGame ? Visibility.Visible : Visibility.Collapsed;
-        // The Actions panels share a grid cell. Only the visible list may receive a click.
-        OtherRunnersUpdates.Visibility = OtherRunnersLibrary.Visibility;
-        LaunchGameUpdates.Visibility = LaunchGameLibrary.Visibility;
+        ShowRunnerLibrary(GamesPageOpen ? null : isLaunchGame);
+        GameNoRunnerCard.Visibility = Visibility.Collapsed;
+        RunnerLogBox.Visibility = Visibility.Visible;
         LaunchBannerText.DataContext = card.Profile;
 
         ShowRunnerActions(card);
@@ -149,6 +162,30 @@ public partial class MainWindow
             RefreshRunnerCards();
             if (card.Profile is { } profile) ShowProfileDetails(profile);
         }
+        ShowGameName();
+    }
+
+    /// <summary>The list on the left: Launch Game's (true), Other Runners' (false) or the games (null, Launch Games).</summary>
+    private void ShowRunnerLibrary(bool? launchGame)
+    {
+        OtherRunnersLibrary.Visibility = launchGame == false ? Visibility.Visible : Visibility.Collapsed;
+        LaunchGameLibrary.Visibility = launchGame == true ? Visibility.Visible : Visibility.Collapsed;
+        GamesLibrary.Visibility = launchGame == null ? Visibility.Visible : Visibility.Collapsed;
+        // The Actions panels share a grid cell. Only the visible list may receive a click.
+        OtherRunnersUpdates.Visibility = OtherRunnersLibrary.Visibility;
+        LaunchGameUpdates.Visibility = LaunchGameLibrary.Visibility;
+        GamesActions.Visibility = GamesLibrary.Visibility;
+    }
+
+    /// <summary>On Launch Games the banner names the game; elsewhere the runner.</summary>
+    private void ShowGameName()
+    {
+        var name = GameNameShown;
+        if (name != null) RunnerBannerName.Text = name;
+        else if (BindingOperations.GetBinding(RunnerBannerName, TextBlock.TextProperty) == null)
+            RunnerBannerName.SetBinding(TextBlock.TextProperty, new Binding(nameof(RunnerProfile.DisplayName)));
+        _lmbPanel?.ShowName(name);
+        if (_selection.Current?.Cnf is { } cnf) CnfBannerName.Text = name ?? Localizer.T(CnfDisplayName(cnf));
     }
 
     private void ShowProfileDetails(RunnerProfile profile)
