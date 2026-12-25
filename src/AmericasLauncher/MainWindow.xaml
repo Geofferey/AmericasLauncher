@@ -506,7 +506,16 @@
                                 <Border Height="1" Background="{DynamicResource Border.Divider}" Margin="10,1,0,0" VerticalAlignment="Center"/>
                             </DockPanel>
                         </Grid>
-                        <!-- Launch, with a chevron on its trailing edge that folds its runner pages away -->
+                        <!-- Launch Games: the games the player added, each with its runner (MainWindow.Games.cs) -->
+                        <RadioButton x:Name="GamesNavButton" GroupName="Nav"
+                                     Style="{StaticResource NavRadioStyle}"
+                                     Checked="Nav_Checked">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource NavIcon}" Margin="0" Text="&#xE7FC;"/>
+                                <TextBlock Text="Launch Games" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <!-- Runners, with a chevron on its trailing edge that folds its runner pages away -->
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -519,7 +528,7 @@
                                 <DockPanel>
                                     <TextBlock Style="{StaticResource NavIcon}" Margin="0" HorizontalAlignment="Left" Text="&#xE768;"/>
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                        <TextBlock Text="Launch Game" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Runners" VerticalAlignment="Center"/>
                                         <Border Tag="new:launchGame" Background="Transparent" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
                                             <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
                                         </Border>
@@ -976,6 +985,43 @@
                         <StackPanel x:Name="LaunchGameCardList"/>
                     </ScrollViewer>
 
+                    <!-- Launch Games: the games the player added, each opening the card of the runner that plays it (MainWindow.Games.cs) -->
+                    <ScrollViewer x:Name="GamesLibrary" Visibility="Collapsed" Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel>
+                            <StackPanel x:Name="GamesCardList"/>
+                            <Button Style="{StaticResource AddRunnerCardButton}" Content="Add game" AutomationProperties.Name="Add game" Click="AddGame_Click"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <StackPanel x:Name="GamesActions" Grid.Row="1" Visibility="Collapsed" Margin="2,14,2,4">
+                        <DockPanel Margin="8,0,8,7">
+                            <TextBlock Text="Actions" Style="{DynamicResource NavCategoryLabel}"/>
+                            <Border Height="1" Background="{DynamicResource Border.Divider}" Margin="10,1,0,0" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock Text="Runner" Style="{DynamicResource NavCategoryLabel}" Margin="8,0,8,6"/>
+                        <ComboBox x:Name="GameRunnerBox" Style="{StaticResource DockComboBox}" Margin="8,0,8,8"
+                                  SelectionChanged="GameRunnerBox_SelectionChanged" DropDownOpened="GameRunnerBox_DropDownOpened"/>
+                        <Button Style="{DynamicResource SidebarActionStyle}" Click="GameCopy_Click"
+                                ToolTip="List this game again, to play it with another runner.">
+                            <DockPanel Margin="6,0,0,0">
+                                <TextBlock Style="{StaticResource NavIcon}" Margin="0" Text="&#xE8C8;"/>
+                                <TextBlock Text="Copy" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{DynamicResource SidebarActionStyle}" Click="GameRename_Click">
+                            <DockPanel Margin="6,0,0,0">
+                                <TextBlock Style="{StaticResource NavIcon}" Margin="0" Text="&#xE8AC;"/>
+                                <TextBlock Text="Rename" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Button>
+                        <Button Style="{DynamicResource SidebarActionStyle}" Click="GameRemove_Click"
+                                ToolTip="Takes the game off this list. Its files, saves and runner stay.">
+                            <DockPanel Margin="6,0,0,0">
+                                <TextBlock Style="{StaticResource NavIcon}" Margin="0" Text="&#xE74D;"/>
+                                <TextBlock Text="Remove" Margin="12,0,0,0" VerticalAlignment="Center"/>
+                            </DockPanel>
+                        </Button>
+                    </StackPanel>
+
                     <!-- Selected runner -->
                     <Grid x:Name="RunnerDetails" Grid.Column="2" Grid.RowSpan="2" SizeChanged="RunnerDetails_SizeChanged">
                         <Grid.RowDefinitions>
@@ -1068,7 +1114,7 @@
                                         <!-- The name, then who made it (FoxHound and ReVIctory; empty for the others). Two TextBlocks, not Runs: the
                                              translator sets a TextBlock's Text, which would replace bound Runs for good. -->
                                         <WrapPanel HorizontalAlignment="Left">
-                                            <TextBlock Text="{Binding DisplayName}" FontFamily="{DynamicResource Font.Display}" FontSize="{StaticResource Type.Display}"
+                                            <TextBlock x:Name="RunnerBannerName" Text="{Binding DisplayName}" FontFamily="{DynamicResource Font.Display}" FontSize="{StaticResource Type.Display}"
                                                        FontWeight="Bold" Foreground="{DynamicResource Text.Heading}" TextWrapping="Wrap"
                                                        ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                                             <TextBlock Text="{Binding Author}" FontSize="{StaticResource Type.Small}"
@@ -1816,7 +1862,7 @@
                         </ScrollViewer>
 
                         <!-- Console: a terminal panel; progress runs along its top edge, the input is a prompt line under a divider -->
-                        <Border Grid.Row="1"
+                        <Border x:Name="RunnerLogBox" Grid.Row="1"
                                 Margin="0,12,0,0"
                                 Background="{DynamicResource Surface.Console}"
                                 CornerRadius="12">
@@ -1845,6 +1891,15 @@
                                     </StackPanel>
                                 </Border>
                             </Grid>
+                        </Border>
+
+                        <!-- Launch Games: no games yet, or a game with no runner yet (MainWindow.Games.cs) -->
+                        <Border x:Name="GameNoRunnerCard" Grid.RowSpan="2" Visibility="Collapsed" Style="{StaticResource SubPageCard}" Padding="24" VerticalAlignment="Top">
+                            <StackPanel>
+                                <TextBlock x:Name="GameNoRunnerTitle" FontFamily="{DynamicResource Font.Display}" FontSize="{StaticResource Type.Display}"
+                                           FontWeight="Bold" Foreground="{DynamicResource Text.Heading}" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="GameNoRunnerText" TextWrapping="Wrap" Foreground="{DynamicResource Text.Secondary}" FontSize="14" Margin="0,8,0,0"/>
+                            </StackPanel>
                         </Border>
                     </Grid>
                 </Grid>
