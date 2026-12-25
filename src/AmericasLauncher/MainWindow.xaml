@@ -998,8 +998,13 @@
                             <Border Height="1" Background="{DynamicResource Border.Divider}" Margin="10,1,0,0" VerticalAlignment="Center"/>
                         </DockPanel>
                         <TextBlock Text="Runner" Style="{DynamicResource NavCategoryLabel}" Margin="8,0,8,6"/>
-                        <ComboBox x:Name="GameRunnerBox" Style="{StaticResource DockComboBox}" Margin="8,0,8,8"
-                                  SelectionChanged="GameRunnerBox_SelectionChanged" DropDownOpened="GameRunnerBox_DropDownOpened"/>
+                        <!-- The Runners icon, in the same column as the actions below -->
+                        <DockPanel Margin="12,0,8,8">
+                            <TextBlock Style="{StaticResource NavIcon}" Margin="0" Text="&#xE768;" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="GameRunnerBox" Style="{StaticResource DockComboBox}" Margin="2,0,0,0"
+                                      ToolTip="The runner that plays this game"
+                                      SelectionChanged="GameRunnerBox_SelectionChanged" DropDownOpened="GameRunnerBox_DropDownOpened"/>
+                        </DockPanel>
                         <Button Style="{DynamicResource SidebarActionStyle}" Click="GameCopy_Click"
                                 ToolTip="List this game again, to play it with another runner.">
                             <DockPanel Margin="6,0,0,0">
