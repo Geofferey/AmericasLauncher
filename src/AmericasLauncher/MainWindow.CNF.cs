@@ -408,7 +408,7 @@ public partial class MainWindow
             _cnfNote = null;
             _cnfUnreachable = false;
         }
-        CnfBannerName.Text = Localizer.T(CnfDisplayName(runner));
+        CnfBannerName.Text = GameNameShown ?? Localizer.T(CnfDisplayName(runner));   // a game's name on Launch Games
         CnfHeaderDescription.Text = Localizer.T(runner switch
         {
             CnfRunner.Community => "Install downloads the nvidia-FULL or amd-FULL release from git.larpcity.xyz/larpcity/larp/releases, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd.",

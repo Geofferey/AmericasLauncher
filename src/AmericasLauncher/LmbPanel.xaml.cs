@@ -29,6 +29,14 @@ public partial class LmbPanel : UserControl
 
     public bool IsBusy => _busy;
 
+    /// <summary>The banner's name: a game's on Launch Games, null for the runner's own.</summary>
+    internal void ShowName(string? name)
+    {
+        if (name != null) BannerName.Text = name;
+        else if (System.Windows.Data.BindingOperations.GetBinding(BannerName, TextBlock.TextProperty) == null)
+            BannerName.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(BuiltInRunners.Lmb.Title)) { Source = BuiltInRunners.Lmb });
+    }
+
     internal LmbPanel(ImageSource? cover, Func<string> gameFolder, HttpClient http,
         Func<List<LmbService.Release>, LmbService.Package?> pickVersion, RunnerLog log)
     {

@@ -538,7 +538,7 @@ public partial class MainWindow
     // Top to bottom in SidebarContent. Also used for controller navigation.
     private RadioButton[] SidebarNavItems() =>
     [
-        HomeNavButton, LaunchGameNavButton, OtherRunnersNavButton, DarnerNavButton,
+        HomeNavButton, GamesNavButton, LaunchGameNavButton, OtherRunnersNavButton, DarnerNavButton,
         SaveNavButton, ModsNavButton, RuntimeNavButton, DownloadGameNavButton,
         ReleaseNotesNavButton, PortStatusNavButton, SettingsNavButton
     ];
