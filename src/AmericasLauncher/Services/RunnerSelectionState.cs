@@ -11,6 +11,8 @@ namespace AmericasLauncher.Services;
 internal sealed class RunnerSelectionState
 {
     private RunnerPage? _visiblePage;
+    // The two lists share the Runners page: the one shown last is the one Runners returns to.
+    private RunnerPage _lastPage = RunnerPage.LaunchGame;
     private RunnerCard? _launchGameCard;
 
     public RunnerCard? OtherRunnersCard { get; private set; }
@@ -65,8 +67,16 @@ internal sealed class RunnerSelectionState
         if (Current == card) return;
 
         _launchGameCard = card;
-        _visiblePage = RunnerPage.LaunchGame;
+        _visiblePage = _lastPage = RunnerPage.LaunchGame;
         NotifyCardChanged();
+    }
+
+    /// <summary>Back to the other runner shown last, when that list was the last one used. False otherwise.</summary>
+    public bool TryResumeOtherRunners()
+    {
+        if (_lastPage != RunnerPage.OtherRunners || OtherRunnersCard == null) return false;
+        ShowOtherRunners();
+        return true;
     }
 
     /// <summary>
@@ -85,6 +95,7 @@ internal sealed class RunnerSelectionState
     {
         var previous = Current;
         _visiblePage = page;
+        if (page is { } shown) _lastPage = shown;
         if (Current != previous) NotifyCardChanged();
     }
 

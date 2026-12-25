@@ -31,11 +31,17 @@ public partial class MainWindow
         ApplyLaunchGroupState(animate: true);
     }
 
+    /// <summary>A runner page is listed under Runners (Darner's, when it is shown).</summary>
+    private bool HasRunnerSubPages =>
+        LaunchSubItems.Children.OfType<Panel>().SelectMany(panel => panel.Children.OfType<RadioButton>())
+            .Any(item => item.Visibility == Visibility.Visible);
+
     // Folds the runner pages (CNF, Darner) under Launch; the chevron turns with it.
     private void ApplyLaunchGroupState(bool animate)
     {
         // The rail has no fold button. Keep the runner icons reachable while remembering the full menu preference.
-        bool folded = !_config.SidebarCollapsed && _config.LaunchMenuCollapsed;
+        // With no runner page shown under Runners there is nothing to fold: no chevron, no line.
+        bool folded = !HasRunnerSubPages || (!_config.SidebarCollapsed && _config.LaunchMenuCollapsed);
         AnimateLaunchSubItems(folded, animate && SystemParameters.ClientAreaAnimation);
         double angle = folded ? 0 : 180;
         if (animate && SystemParameters.ClientAreaAnimation)
@@ -229,14 +235,15 @@ public partial class MainWindow
             SettingsRailDot.Opacity = 1;
         }
 
-        SetImmediateVisible(LaunchSubLine, !collapsed);
+        var noToggle = collapsed || !HasRunnerSubPages;
+        SetImmediateVisible(LaunchSubLine, !noToggle);
         LaunchGroupToggle.BeginAnimation(WidthProperty, null);
         LaunchGroupToggle.BeginAnimation(MarginProperty, null);
         LaunchGroupToggle.BeginAnimation(OpacityProperty, null);
-        LaunchGroupToggle.Width = collapsed ? 0 : 28;
-        LaunchGroupToggle.Margin = collapsed ? new Thickness(0) : new Thickness(0, 0, 3, 0);
+        LaunchGroupToggle.Width = noToggle ? 0 : 28;
+        LaunchGroupToggle.Margin = noToggle ? new Thickness(0) : new Thickness(0, 0, 3, 0);
         LaunchGroupToggle.Opacity = 1;
-        LaunchGroupToggle.Visibility = collapsed ? Visibility.Collapsed : Visibility.Visible;
+        LaunchGroupToggle.Visibility = noToggle ? Visibility.Collapsed : Visibility.Visible;
 
         SetHeaderImmediate(NavPlayHeader, NavPlayLabel, NavPlayDivider, collapsed);
         SetHeaderImmediate(NavLibraryHeader, NavLibraryLabel, NavLibraryDivider, collapsed);
@@ -287,8 +294,9 @@ public partial class MainWindow
             SettingsRailDot.BeginAnimation(OpacityProperty, dotFade);
         }
 
-        FadeElement(LaunchSubLine, !collapsed, collapsed ? hideSpan : showSpan, ease, gen, collapsed ? null : showDelay);
-        AnimateLaunchGroupToggle(collapsed, hideSpan, showSpan, showDelay, ease, gen);
+        var hideToggle = collapsed || !HasRunnerSubPages;
+        FadeElement(LaunchSubLine, !hideToggle, hideToggle ? hideSpan : showSpan, ease, gen, hideToggle ? null : showDelay);
+        AnimateLaunchGroupToggle(hideToggle, hideSpan, showSpan, showDelay, ease, gen);
 
         AnimateHeader(NavPlayHeader, NavPlayLabel, NavPlayDivider, collapsed, duration, hideSpan, showSpan, showDelay, ease, gen);
         AnimateHeader(NavLibraryHeader, NavLibraryLabel, NavLibraryDivider, collapsed, duration, hideSpan, showSpan, showDelay, ease, gen);
@@ -538,7 +546,7 @@ public partial class MainWindow
     // Top to bottom in SidebarContent. Also used for controller navigation.
     private RadioButton[] SidebarNavItems() =>
     [
-        HomeNavButton, GamesNavButton, LaunchGameNavButton, OtherRunnersNavButton, DarnerNavButton,
+        HomeNavButton, GamesNavButton, LaunchGameNavButton, DarnerNavButton,
         SaveNavButton, ModsNavButton, RuntimeNavButton, DownloadGameNavButton,
         ReleaseNotesNavButton, PortStatusNavButton, SettingsNavButton
     ];
