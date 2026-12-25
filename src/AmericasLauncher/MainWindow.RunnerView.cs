@@ -186,6 +186,7 @@ public partial class MainWindow
             RunnerBannerName.SetBinding(TextBlock.TextProperty, new Binding(nameof(RunnerProfile.DisplayName)));
         _lmbPanel?.ShowName(name);
         if (_selection.Current?.Cnf is { } cnf) CnfBannerName.Text = name ?? Localizer.T(CnfDisplayName(cnf));
+        ShowGameArt();   // and its picture (MainWindow.Games.cs)
     }
 
     private void ShowProfileDetails(RunnerProfile profile)
