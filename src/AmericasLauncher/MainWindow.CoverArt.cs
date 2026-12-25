@@ -25,8 +25,8 @@ public partial class MainWindow
 
         foreach (var view in new FrameworkElement[] { RunnerView, DarnerView })
             view.Resources["Surface.BannerContent"] = Brushes.Transparent;
-        AddKeyArt(LaunchBanner, LaunchBannerText, cover);
-        AddKeyArt(CnfBanner, CnfBannerText, cover);
+        _launchKeyArt = AddKeyArt(LaunchBanner, LaunchBannerText, cover);
+        _cnfKeyArt = AddKeyArt(CnfBanner, CnfBannerText, cover);
         AddKeyArt(DarnerBanner, DarnerBannerText, cover);
         RunnerRail.SetResourceReference(Border.BackgroundProperty, "Surface.CoverRail");
 
@@ -34,9 +34,13 @@ public partial class MainWindow
         RefreshRunnerCards(); // Apply the installed state to the newly visible portraits.
     }
 
+    // Launch Games puts the game's own picture in these banners' place for the cover (MainWindow.Games.cs).
+    private Action<ImageSource>? _launchKeyArt, _cnfKeyArt;
+
     /// <summary>The whole picture at the banner's right, at the banner's height, fading into a solid ground that carries
-    /// the text. A banner too narrow for both shows the picture only as a faint background.</summary>
-    internal static void AddKeyArt(Border banner, FrameworkElement text, ImageSource cover)
+    /// the text. A banner too narrow for both shows the picture only as a faint background. Returns what puts another
+    /// picture in its place.</summary>
+    internal static Action<ImageSource> AddKeyArt(Border banner, FrameworkElement text, ImageSource cover)
     {
         var art = new Border
         {
@@ -86,6 +90,13 @@ public partial class MainWindow
         banner.SizeChanged += (_, _) => Place();
         DependencyPropertyDescriptor.FromProperty(FrameworkElement.FlowDirectionProperty, typeof(Border)).AddValueChanged(banner, (_, _) => Place());
         Place();
+        return picture2 =>
+        {
+            if (ReferenceEquals(cover, picture2)) return;
+            cover = picture2;
+            picture.Background = new ImageBrush(picture2) { Stretch = Stretch.UniformToFill };
+            Place();
+        };
     }
 }
 

@@ -141,7 +141,46 @@ public partial class MainWindow
         return card;
     }
 
-    /// <summary>An image the game ships (its logo), read once into memory; null when there is none.</summary>
+    private (string Path, ImageSource? Image) _gameArt = ("", null);
+
+    /// <summary>The game's own picture (the splash its manifest names) while Launch Games shows it; else null.</summary>
+    private ImageSource? GameArtShown()
+    {
+        if (!GamesPageOpen || SelectedGame is not { } game) return null;
+        var path = GameIdentity.Detect(game.Exe, game.Folder).Splash;
+        if (path != _gameArt.Path) _gameArt = (path, LoadGameImage(path));
+        return _gameArt.Image;
+    }
+
+    /// <summary>
+    /// The banners show the game's picture on Launch Games when the game has one, and the runner's own art everywhere
+    /// else: the cover (MainWindow.CoverArt.cs), or without one the art UpdateBannerArt chose.
+    /// </summary>
+    private void ShowGameArt()
+    {
+        var art = GameArtShown();
+        if (_keyArtCover is { } cover)
+        {
+            _launchKeyArt?.Invoke(art ?? cover);
+            _cnfKeyArt?.Invoke(art ?? cover);
+        }
+        else if ((art ?? _bannerArt) is { } picture)
+        {
+            LaunchBanner.Background = LaunchBannerArt;
+            CnfBanner.Background = CnfBannerArt;
+            PinBannerArt(LaunchBanner, LaunchBannerArt, picture, 1400, 0.5, -40, 160);
+            PinBannerArt(CnfBanner, CnfBannerArt, picture, 1400, 0.5, -40, 160);
+        }
+        else
+        {
+            LaunchBannerArt.ImageSource = CnfBannerArt.ImageSource = null;
+            LaunchBanner.SetResourceReference(BackgroundProperty, "Surface.Card");
+            CnfBanner.SetResourceReference(BackgroundProperty, "Surface.Card");
+        }
+        _lmbPanel?.ShowArt(art);
+    }
+
+    /// <summary>An image the game ships (its logo or splash), read once into memory; null when there is none.</summary>
     private static BitmapImage? LoadGameImage(string path)
     {
         if (path.Length == 0) return null;
