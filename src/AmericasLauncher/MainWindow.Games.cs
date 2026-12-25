@@ -1,0 +1,323 @@
+// SPDX-License-Identifier: GPL-2.0-only
+using System.IO;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using AmericasLauncher.Models;
+using AmericasLauncher.Services;
+using Microsoft.Win32;
+
+namespace AmericasLauncher;
+
+/// <summary>
+/// Launch Games: the games the player added (AppConfig.Games). It is the runner page (MainWindow.RunnerView.cs) with
+/// the games in its list: a game opens the card of the runner that plays it, with that runner's buttons, settings and
+/// log, and the banner shows the game's name. Selecting a game makes it the one the runners start.
+/// Add picks a game's .exe, names it from the game's own files (Services/GameIdentity.cs) and asks for a runner; the
+/// runner can be chosen or changed later under Actions. Copy lists the same game again, for another runner.
+/// </summary>
+public partial class MainWindow
+{
+    private const string GamesCaption = "Launch Games";
+    private string _selectedGameId = "";
+    private bool _gamesFilling;
+
+    private bool GamesPageOpen => GamesNavButton?.IsChecked == true;
+
+    /// <summary>The game's name for the banner while Launch Games shows its runner; null elsewhere.</summary>
+    private string? GameNameShown => GamesPageOpen ? SelectedGame?.Name : null;
+
+    /// <summary>The game picked on Launch Games; else the one the runners start now; else the first.</summary>
+    private GameEntry? SelectedGame =>
+        _config.Games.FirstOrDefault(g => g.Id == _selectedGameId)
+        ?? _config.Games.FirstOrDefault(g => GamePaths.SameExecutableSelection(g.Exe, _config.GameExe))
+        ?? _config.Games.FirstOrDefault();
+
+    /// <summary>Shows the selected game: its runner's card, or what is missing.</summary>
+    private void OpenGamesPage()
+    {
+        var game = SelectedGame;
+        _selectedGameId = game?.Id ?? "";
+        FillGamesList(game);
+        if (game == null)
+        {
+            ShowGameWithoutRunner("No games yet",
+                "Press Add game and select the game's .exe. Its name is read from the game's own files, and you choose the runner that plays it.");
+            return;
+        }
+        FillGameRunnerBox(game, installedOnly: false);
+        if (game.RunnerId.Length == 0 || _runnerRegistry.FindCard(game.RunnerId) is not { } card)
+        {
+            ShowGameWithoutRunner(game.Name, game.RunnerId.Length == 0
+                ? "Choose the runner that plays this game under Actions, on the left."
+                : "This game's runner is not available any more. Choose another one under Actions, on the left.");
+            return;
+        }
+        if (!UseGameForRunners(game))
+        {
+            ShowGameWithoutRunner(game.Name, "The runners still start the other game. Select this game again to switch to it.");
+            return;
+        }
+
+        var before = _selection.Current;
+        OpenRunnerCard(card);
+        if (_selection.Current != card)
+        {
+            ShowGameWithoutRunner(game.Name, $"{card.Title} cannot be opened while another runner is busy. Try again when it has finished.");
+            return;
+        }
+        if (before == card) UpdateRunnerView();   // the same card raises no change: show the games list and name now
+    }
+
+    /// <summary>The runner page with the games list and a note in place of a runner.</summary>
+    private void ShowGameWithoutRunner(string title, string text)
+    {
+        _selection.LeaveRunnerPages();
+        RunnerConsole.BindLog(null);
+        ShowRunnerLibrary(null);
+        LaunchSummary.Visibility = Progress.Visibility = CnfSummary.Visibility = CnfLmbHost.Visibility = Visibility.Collapsed;
+        RunnerLogBox.Visibility = Visibility.Collapsed;
+        GameNoRunnerTitle.Text = title;
+        GameNoRunnerText.Text = text;
+        GameNoRunnerCard.Visibility = Visibility.Visible;
+        RunnerView.Visibility = Visibility.Visible;
+        if (Localizer.Translating) Localizer.ApplyAll();
+    }
+
+    // ---- The list ------------------------------------------------------------------------------------------------
+
+    private void FillGamesList(GameEntry? selected)
+    {
+        GamesCardList.Children.Clear();
+        foreach (var game in _config.Games) GamesCardList.Children.Add(GameListCard(game, game == selected));
+    }
+
+    /// <summary>A card like a runner's on Launch Game: the game's logo, its name and the runner that plays it.</summary>
+    private Button GameListCard(GameEntry game, bool selected)
+    {
+        var info = GameIdentity.Detect(game.Exe, game.Folder);
+        var tile = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
+        tile.SetResourceReference(Border.BackgroundProperty, "Surface.Elevated");
+        if (LoadGameImage(info.Logo) is { } logo) tile.Background = new ImageBrush(logo) { Stretch = Stretch.UniformToFill };
+        else
+        {
+            var glyph = new TextBlock { Text = "\uE7FC", FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            glyph.SetResourceReference(TextBlock.FontFamilyProperty, "Font.Icon");
+            glyph.SetResourceReference(TextBlock.ForegroundProperty, "Text.Muted");
+            tile.Child = glyph;
+        }
+
+        var title = new TextBlock { Text = game.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        title.SetResourceReference(TextBlock.FontSizeProperty, "Type.BodyStrong");
+        title.SetResourceReference(TextBlock.ForegroundProperty, "Text.Heading");
+        var runner = new TextBlock
+        {
+            Text = game.RunnerId.Length == 0 ? "No runner yet" : GameRunnerTitle(game.RunnerId),
+            TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 2, 0, 0)
+        };
+        runner.SetResourceReference(TextBlock.FontSizeProperty, "Type.Caption");
+        runner.SetResourceReference(TextBlock.ForegroundProperty, "Text.Muted");
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(title);
+        text.Children.Add(runner);
+
+        var row = new Grid();
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(text, 1);
+        row.Children.Add(tile);
+        row.Children.Add(text);
+
+        // CnfVariantCard highlights the card whose Tag is "Selected", as on Launch Game.
+        var card = new Button { Style = (Style)FindResource("CnfVariantCard"), Content = row, Tag = selected ? "Selected" : null };
+        AutomationProperties.SetName(card, game.Name);
+        card.Click += (_, _) =>
+        {
+            _selectedGameId = game.Id;
+            OpenGamesPage();
+        };
+        return card;
+    }
+
+    /// <summary>An image the game ships (its logo), read once into memory; null when there is none.</summary>
+    private static BitmapImage? LoadGameImage(string path)
+    {
+        if (path.Length == 0) return null;
+        try
+        {
+            using var stream = File.OpenRead(path);
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;   // the file is not kept open
+            bmp.StreamSource = stream;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch (Exception) { return null; }   // an unreadable or broken image only means no art
+    }
+
+    // ---- The runner ----------------------------------------------------------------------------------------------
+
+    /// <summary>The runners a game can be given: the installed ones, and the one it has now even when it is not installed.</summary>
+    private List<RunnerCard> GameRunnerChoices(string currentId, bool installedOnly = true) =>
+        _runnerRegistry.SteamCards(_config.AddedCustomRunners)
+            .Where(card => SameId(card.RunnerId, currentId) || (installedOnly && CardInstalled(card)))
+            .ToList();
+
+    private string GameRunnerTitle(string id) => _runnerRegistry.FindCard(id)?.Title ?? id;
+
+    // As Settings > Steam: at first only the game's own runner is listed, the installed ones when the list opens.
+    private void FillGameRunnerBox(GameEntry game, bool installedOnly)
+    {
+        _gamesFilling = true;
+        try
+        {
+            GameRunnerBox.Items.Clear();
+            GameRunnerBox.Items.Add(new ComboBoxItem { Content = "Choose a runner", Tag = "" });
+            foreach (var card in GameRunnerChoices(game.RunnerId, installedOnly))
+                GameRunnerBox.Items.Add(new ComboBoxItem { Content = card.Title, Tag = card.RunnerId });
+            GameRunnerBox.SelectedItem = GameRunnerBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => SameId((string)i.Tag, game.RunnerId))
+                ?? GameRunnerBox.Items[0];
+        }
+        finally { _gamesFilling = false; }
+    }
+
+    private void GameRunnerBox_DropDownOpened(object? sender, EventArgs e)
+    {
+        if (SelectedGame is { } game) FillGameRunnerBox(game, installedOnly: true);
+    }
+
+    private void GameRunnerBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_gamesFilling || SelectedGame is not { } game || GameRunnerBox.SelectedItem is not ComboBoxItem { Tag: string id }) return;
+        if (SameId(id, game.RunnerId)) return;
+        game.RunnerId = id;
+        _configService.Save(_config);
+        // Open the new runner after the drop-down has closed: replacing its items while it handles the click would reopen it.
+        Dispatcher.BeginInvoke(OpenGamesPage);
+    }
+
+    /// <summary>
+    /// Makes the game the one the runners start (Game Folder and Game Executable). A different Game Folder also
+    /// changes where some runners are installed, so that is asked first.
+    /// </summary>
+    private bool UseGameForRunners(GameEntry game)
+    {
+        var sameFolder = string.Equals(Path.TrimEndingDirectorySeparator(_config.GameFolder), Path.TrimEndingDirectorySeparator(game.Folder),
+            StringComparison.OrdinalIgnoreCase);
+        if (sameFolder && GamePaths.SameExecutableSelection(game.Exe, _config.GameExe)) return true;
+        if (!sameFolder && !string.IsNullOrWhiteSpace(_config.GameFolder))
+        {
+            var answer = LocBox.Show($"Play {game.Name}? Its folder becomes the Game Folder, which also changes where some runners are installed.\n\n{game.Folder}",
+                GamesCaption, MessageBoxButton.OKCancel, MessageBoxImage.Question);
+            if (answer != MessageBoxResult.OK) return false;
+        }
+        SaveGamePaths(game.Folder, game.Exe);
+        return true;
+    }
+
+    // ---- Actions -------------------------------------------------------------------------------------------------
+
+    private void AddGame_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = Localizer.T("Select the game's .exe"),
+            Filter = Localizer.T("Game executable (*.exe)") + "|*.exe"
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        var exe = dlg.FileName;
+        if (!GamePaths.GameExeExists(exe) || Path.GetDirectoryName(exe) is not { } folder) return;
+        if (GamePaths.IsLauncherOrRunner(exe))
+        {
+            LocBox.Show("That .exe is the launcher or a runner, not a game. Select the game's own .exe.", GamesCaption,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        if (GamePaths.Is32BitProgram(exe))
+        {
+            LocBox.Show("That .exe is a 32-bit program. The runners start 64-bit games: select the game's own .exe.", GamesCaption,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        var info = GameIdentity.Detect(exe, folder);
+        var game = new GameEntry { Id = GameEntry.NewId(), Name = info.Name, Folder = folder, Exe = exe };
+        game.RunnerId = PickGameRunner(game.Name) ?? "";
+        _config.Games.Add(game);
+        _configService.Save(_config);
+        _selectedGameId = game.Id;
+        OpenGamesPage();
+    }
+
+    /// <summary>Asks which runner plays the game. Null when the player chooses later.</summary>
+    private string? PickGameRunner(string gameName)
+    {
+        var choices = GameRunnerChoices("");
+        string? picked = null;
+        var win = NewDialog(GamesCaption, 420, 190 + 40 * Math.Max(choices.Count, 1));
+        var stack = new StackPanel();
+        stack.Children.Add(Txt(choices.Count == 0
+            ? "No runner is installed yet. Install one on the Runners page, then choose it for the game under Actions."
+            : $"Which runner plays {gameName}? You can change it at any time under Actions."));
+        foreach (var c in choices)
+        {
+            var card = c;
+            var button = new Button
+            {
+                Content = card.Title, Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8),
+                Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left
+            };
+            button.Click += (_, _) => { picked = card.RunnerId; win.Close(); };
+            stack.Children.Add(button);
+        }
+        var later = new Button { Content = "Choose later", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
+        later.Click += (_, _) => win.Close();
+        win.Content = DialogLayout(new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }, later);
+        win.ShowDialog();
+        return picked;
+    }
+
+    /// <summary>The same game again, for another runner: the copy has no runner until one is picked.</summary>
+    private void GameCopy_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedGame is not { } game) return;
+        var copy = new GameEntry
+        {
+            Id = GameEntry.NewId(), Name = game.Name, NameSetByPlayer = game.NameSetByPlayer, Folder = game.Folder, Exe = game.Exe,
+        };
+        copy.RunnerId = PickGameRunner(copy.Name) ?? "";
+        _config.Games.Insert(_config.Games.IndexOf(game) + 1, copy);
+        _configService.Save(_config);
+        _selectedGameId = copy.Id;
+        OpenGamesPage();
+    }
+
+    private void GameRename_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedGame is not { } game) return;
+        var name = AskText("Rename game", "Name for this game:", game.Name)?.Trim();
+        if (string.IsNullOrEmpty(name) || name == game.Name) return;
+        game.Name = name;
+        game.NameSetByPlayer = true;
+        _configService.Save(_config);
+        OpenGamesPage();
+    }
+
+    /// <summary>Takes the game off the list. Its files, saves and runner stay as they are.</summary>
+    private void GameRemove_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedGame is not { } game) return;
+        var answer = LocBox.Show($"Remove {game.Name} from Launch Games? Only the entry goes: the game's files, its saves and the runner stay as they are.",
+            GamesCaption, MessageBoxButton.OKCancel, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.OK) return;
+        var index = _config.Games.IndexOf(game);
+        _config.Games.Remove(game);
+        _configService.Save(_config);
+        _selectedGameId = _config.Games.Count == 0 ? "" : _config.Games[Math.Min(index, _config.Games.Count - 1)].Id;
+        OpenGamesPage();
+    }
+}

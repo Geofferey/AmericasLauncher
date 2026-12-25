@@ -15,10 +15,15 @@ try
         <Game configVersion="1">
           <Identity Name="SampleStudio.SampleRacer" Publisher="CN=0000" Version="2.4.0.1"/>
           <ExecutableList><Executable Name="racer_master.exe" TargetDeviceFamily="Scarlett" Id="Game"/></ExecutableList>
-          <ShellVisuals DefaultDisplayName="Sample Racer Deluxe" PublisherDisplayName="Sample Studio"/>
+          <ShellVisuals DefaultDisplayName="Sample Racer Deluxe" PublisherDisplayName="Sample Studio"
+                        Square150x150Logo="missing_150.png" Square44x44Logo="logo_44.png" SplashScreenImage="C:\Windows\splash.png"/>
         </Game>
         """);
+    File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(gdk)!, "logo_44.png"), []);
     var info = GameIdentity.Detect(gdk);
+    // Art: the first named image that is there; a rooted name is not followed out of the game.
+    Check(info.Logo == Path.Combine(Path.GetDirectoryName(gdk)!, "logo_44.png"), $"GDK logo: '{info.Logo}'");
+    Check(info.Splash == "", $"rooted splash refused: '{info.Splash}'");
     Check(info.Name == "Sample Racer Deluxe" && info.NameSource == GameIdentity.FromGameConfig, $"GDK name: {info}");
     Check(info.Publisher == "Sample Studio" && info.Version == "2.4.0.1" && info.StoreId == "SampleStudio.SampleRacer",
         $"GDK publisher, version, store ID: {info}");
@@ -32,10 +37,14 @@ try
                  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10">
           <Identity Name="SampleFarm.Game" Publisher="CN=1111" Version="1.2.3.0"/>
           <Properties><DisplayName>Sample Farm Story</DisplayName><PublisherDisplayName>Farm Folk</PublisherDisplayName></Properties>
-          <Applications><Application Id="App" Executable="bin\farm.exe"><uap:VisualElements DisplayName="Farm"/></Application></Applications>
+          <Applications><Application Id="App" Executable="bin\farm.exe"><uap:VisualElements DisplayName="Farm">
+            <uap:SplashScreen Image="art\splash.png"/></uap:VisualElements></Application></Applications>
         </Package>
         """);
+    Directory.CreateDirectory(Path.Combine(root, "Sample Farm", "art"));
+    File.WriteAllBytes(Path.Combine(root, "Sample Farm", "art", "splash.png"), []);
     info = GameIdentity.Detect(appx);
+    Check(info.Splash == Path.Combine(root, "Sample Farm", "art", "splash.png"), $"appx splash beside its manifest: '{info.Splash}'");
     Check(info.Name == "Sample Farm Story" && info.NameSource == GameIdentity.FromAppxManifest, $"appx name: {info}");
     Check(info.Publisher == "Farm Folk" && info.Version == "1.2.3.0", $"appx publisher and version: {info}");
 
