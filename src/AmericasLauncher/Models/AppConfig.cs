@@ -104,6 +104,9 @@ public sealed class AppConfig
     public string GameFolder { get; set; } = "";
     public string GameExe { get; set; } = "";
 
+    /// <summary>The games the player added, each with its runner (GameEntry). The game above becomes the first one.</summary>
+    public List<GameEntry> Games { get; set; } = new();
+
     /// <summary>The first-start search found the game and the player answered: it does not run by itself again.</summary>
     public bool GameSearchDone { get; set; }
     public string SelectedRunnerId { get; set; } = RunnerIds.Darner;
