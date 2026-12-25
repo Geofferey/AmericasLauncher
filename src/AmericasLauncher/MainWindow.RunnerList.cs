@@ -75,9 +75,9 @@ public partial class MainWindow
         {
             OtherRunnersBox.ItemsSource = items;
             RestoreOtherRunner(preferredId);
-            OtherRunnersBox.SelectedItem = _selection.OtherRunnersCard;
         }
         finally { _rebuildingOtherRunnersList = false; }
+        SyncOtherRunnersHighlight();
 
         UpdateCustomRunnerBlocks();
         SyncPageRunnerStates();
@@ -86,13 +86,29 @@ public partial class MainWindow
 
     // Clicking Add Custom Runner can briefly select the placeholder. Restore the previous card
     // until the add button has created a real profile for the settings dialog.
+    // The list shares the Runners page with the Launch Game cards: a click shows its card on that page.
     private void OtherRunnersSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_rebuildingOtherRunnersList) return;
         if (OtherRunnersBox.SelectedItem is RunnerCard card)
+        {
             SelectOtherRunner(card);
-        else
-            OtherRunnersBox.SelectedItem = _selection.OtherRunnersCard;
+            if (_selection.OtherRunnersCard == card) _selection.ShowOtherRunners();
+        }
+        SyncOtherRunnersHighlight();
+    }
+
+    /// <summary>
+    /// The list's highlight follows the page: its card while one of its runners is shown, none while a Launch Game
+    /// card is (so a click on the card it remembers still opens it). Set from code, so it is not taken as a click.
+    /// </summary>
+    private void SyncOtherRunnersHighlight()
+    {
+        var shown = _selection.Current is { Page: RunnerPage.OtherRunners } card ? card : null;
+        if (ReferenceEquals(OtherRunnersBox.SelectedItem, shown)) return;
+        _rebuildingOtherRunnersList = true;
+        try { OtherRunnersBox.SelectedItem = shown; }
+        finally { _rebuildingOtherRunnersList = false; }
     }
 
     private void RestoreOtherRunner(string? preferredId)
@@ -109,17 +125,17 @@ public partial class MainWindow
         if (_selection.OtherRunnersCard == card) return;
         if (CnfHoldsPage && card.Cnf != CnfActive)
         {
-            OtherRunnersBox.SelectedItem = _selection.OtherRunnersCard;
+            SyncOtherRunnersHighlight();
             LocBox.Show("Wait until CNF has finished.", "CNF", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         if (_selection.Current?.IsLmb == true && !card.IsLmb && !HideLmbPanel())
         {
-            OtherRunnersBox.SelectedItem = _selection.OtherRunnersCard;
+            SyncOtherRunnersHighlight();
             return;
         }
         _selection.SelectOtherRunner(card);
-        OtherRunnersBox.SelectedItem = card;
+        SyncOtherRunnersHighlight();
         SaveOtherRunnerSelection();
     }
 

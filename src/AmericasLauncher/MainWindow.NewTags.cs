@@ -22,7 +22,7 @@ public partial class MainWindow
         foreach (var (key, badge) in _newBadges)
         {
             // A page without anything under it is opened by its own menu entry.
-            if (key is "otherRunners" or "launchGame") continue;
+            if (key is "launchGame") continue;
             DependencyObject? owner = badge;
             while (owner is not null and not ButtonBase) owner = LogicalTreeHelper.GetParent(owner);
             if (owner is RadioButton page)
@@ -47,8 +47,8 @@ public partial class MainWindow
 
     private bool IsStillNew(string key) => key switch
     {
-        "otherRunners" => _otherRunners.Any(card => card.IsNew),
-        "launchGame" => _runnerRegistry.LaunchGameCards.Any(card => card.IsNew),
+        // Runners lists the Launch Game cards and the other runners together.
+        "launchGame" => _runnerRegistry.LaunchGameCards.Any(card => card.IsNew) || _otherRunners.Any(card => card.IsNew),
         _ => !_config.SeenNewTags.Contains(key),
     };
 

@@ -106,11 +106,9 @@ public partial class MainWindow
         UpdateRunnerLegendAndButtons(profile);
     }
 
+    // Runners lists the Launch Game cards and the other runners together: one check covers both, in that order.
     private async void CheckLaunchGameUpdates_Click(object sender, RoutedEventArgs e) =>
-        await LaunchGameUpdates.CheckAsync(InstalledUpdateChecks(LaunchGameCardsInDisplayOrder()));
-
-    private async void CheckOtherRunnerUpdates_Click(object sender, RoutedEventArgs e) =>
-        await OtherRunnersUpdates.CheckAsync(InstalledUpdateChecks(_otherRunners));
+        await LaunchGameUpdates.CheckAsync(InstalledUpdateChecks(LaunchGameCardsInDisplayOrder().Concat(_otherRunners)));
 
     // Switching pages or starring a runner can reorder the list during a check.
     // Take a snapshot before starting requests so the summary keeps the original order.

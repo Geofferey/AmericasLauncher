@@ -546,20 +546,6 @@
                         <!-- Runner pages below Launch Game -->
                         <Grid x:Name="LaunchSubItems" ClipToBounds="True">
                             <StackPanel>
-                            <RadioButton x:Name="OtherRunnersNavButton" GroupName="Nav"
-                                         Style="{StaticResource NavSubRadioStyle}"
-                                         Checked="Nav_Checked">
-                                <Grid>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                                        <TextBlock Text="Other Runners" VerticalAlignment="Center"/>
-                                        <Border Tag="new:otherRunners" Background="Transparent" CornerRadius="4" Padding="6,1" Margin="8,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
-                                        </Border>
-                                    </StackPanel>
-                                    <TextBlock Text="OL" Tag="Monogram" Visibility="Collapsed" HorizontalAlignment="Center" TextAlignment="Center"
-                                               FontSize="{StaticResource Type.Caption}" VerticalAlignment="Center"/>
-                                </Grid>
-                            </RadioButton>
                             <RadioButton x:Name="DarnerNavButton" GroupName="Nav"
                                          Style="{StaticResource NavSubRadioStyle}"
                                          Checked="Nav_Checked" Visibility="Collapsed">
@@ -739,250 +725,250 @@
                     </Grid.ColumnDefinitions>
 
                     <Border x:Name="RunnerRail" Grid.RowSpan="2" Margin="-10,-8" CornerRadius="16" IsHitTestVisible="False"/>
-                    <controls:RunnerUpdates x:Name="OtherRunnersUpdates" Grid.Row="1" Button.Click="CheckOtherRunnerUpdates_Click"/>
                     <controls:RunnerUpdates x:Name="LaunchGameUpdates" Grid.Row="1" Button.Click="CheckLaunchGameUpdates_Click"/>
 
                     <!-- Runner library -->
-                    <ScrollViewer x:Name="OtherRunnersLibrary" Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <ListBox x:Name="OtherRunnersBox"
-                                 Style="{StaticResource RunnerListStyle}"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 ScrollViewer.VerticalScrollBarVisibility="Disabled"
-                                 ItemContainerStyle="{StaticResource RunnerCardStyle}">
-                            <ListBox.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel/>
-                                </ItemsPanelTemplate>
-                            </ListBox.ItemsPanel>
-                            <ListBox.Resources>
-                                    <DataTemplate x:Key="RunnerCardTemplate">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="Auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <!-- With cover art: the runner's portrait, dimmed until it is installed, its state on the corner -->
-                                            <Grid Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
-                                            <Grid Width="36" Height="36" VerticalAlignment="Center" Visibility="{x:Static local:CoverPortraits.PlainVisibility}">
-                                                <Border CornerRadius="10" Background="{DynamicResource Surface.Elevated}"/>
-                                                <Border CornerRadius="10" Opacity="0.28">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Setter Property="Background" Value="{DynamicResource Surface.Inset}"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding HealthState}" Value="Installed">
-                                                                    <Setter Property="Background" Value="{DynamicResource Text.StatusIdle}"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding HealthState}" Value="UpToDate">
-                                                                    <Setter Property="Background" Value="{DynamicResource Status.Success}"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding HealthState}" Value="UpdateAvailable">
-                                                                    <Setter Property="Background" Value="{DynamicResource Status.Warning}"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding HealthState}" Value="Broken">
-                                                                    <Setter Property="Background" Value="{DynamicResource Status.Danger}"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                </Border>
-                                                <TextBlock FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="16"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Text" Value="&#xE896;"/>
-                                                            <Setter Property="Foreground" Value="{DynamicResource Text.Muted}"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding HealthState}" Value="UpToDate">
-                                                                    <Setter Property="Text" Value="&#xE73E;"/>
-                                                                    <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding HealthState}" Value="UpdateAvailable">
-                                                                    <Setter Property="Text" Value="&#xE895;"/>
-                                                                    <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding HealthState}" Value="Broken">
-                                                                    <Setter Property="Text" Value="&#xE7BA;"/>
-                                                                    <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Grid>
-                                            <Grid Width="44" Height="44" Visibility="{x:Static local:CoverPortraits.ArtVisibility}">
-                                                <Border CornerRadius="10" FlowDirection="LeftToRight" Background="{Binding Converter={x:Static local:CoverPortraits.Converter}}">
-                                                    <Border.Style>
-                                                        <Style TargetType="Border">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding HealthState}" Value="NotInstalled">
-                                                                    <Setter Property="Opacity" Value="0.6"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Border.Style>
-                                                </Border>
-                                                <Grid Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4">
-                                                    <Ellipse Fill="{DynamicResource Surface.PortraitBadge}"/>
-                                                    <Ellipse Opacity="0.55" Margin="2">
-                                                        <Ellipse.Style>
-                                                            <Style TargetType="Ellipse">
-                                                                <Setter Property="Fill" Value="{DynamicResource Surface.Elevated}"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding HealthState}" Value="Installed">
-                                                                        <Setter Property="Fill" Value="{DynamicResource Text.StatusIdle}"/>
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding HealthState}" Value="UpToDate">
-                                                                        <Setter Property="Fill" Value="{DynamicResource Status.Success}"/>
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding HealthState}" Value="UpdateAvailable">
-                                                                        <Setter Property="Fill" Value="{DynamicResource Status.Warning}"/>
-                                                                    </DataTrigger>
-                                                                    <DataTrigger Binding="{Binding HealthState}" Value="Broken">
-                                                                        <Setter Property="Fill" Value="{DynamicResource Status.Danger}"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Ellipse.Style>
-                                                    </Ellipse>
-                                                    <TextBlock FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="9"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Text" Value="&#xE896;"/>
-                                                            <Setter Property="Foreground" Value="{DynamicResource Text.Muted}"/>
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding HealthState}" Value="UpToDate">
-                                                                    <Setter Property="Text" Value="&#xE73E;"/>
-                                                                    <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding HealthState}" Value="UpdateAvailable">
-                                                                    <Setter Property="Text" Value="&#xE895;"/>
-                                                                    <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding HealthState}" Value="Broken">
-                                                                    <Setter Property="Text" Value="&#xE7BA;"/>
-                                                                    <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                                </Grid>
-                                            </Grid>
-                                            </Grid>
-                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <DockPanel>
-                                                    <Border DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
+
+                    <!-- The registry supplies the same ordered cards for this list and Check for all updates. -->
+                    <ScrollViewer x:Name="LaunchGameLibrary" Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <!-- Runners: the Launch Game cards, then every other runner (MainWindow.RunnerList.cs) -->
+                        <StackPanel>
+                            <StackPanel x:Name="LaunchGameCardList"/>
+                            <ListBox x:Name="OtherRunnersBox"
+                                     Style="{StaticResource RunnerListStyle}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                     ItemContainerStyle="{StaticResource RunnerCardStyle}">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel/>
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.Resources>
+                                        <DataTemplate x:Key="RunnerCardTemplate">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <!-- With cover art: the runner's portrait, dimmed until it is installed, its state on the corner -->
+                                                <Grid Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                                <Grid Width="36" Height="36" VerticalAlignment="Center" Visibility="{x:Static local:CoverPortraits.PlainVisibility}">
+                                                    <Border CornerRadius="10" Background="{DynamicResource Surface.Elevated}"/>
+                                                    <Border CornerRadius="10" Opacity="0.28">
                                                         <Border.Style>
                                                             <Style TargetType="Border">
-                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                <Setter Property="Background" Value="{DynamicResource Surface.Inset}"/>
                                                                 <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsNew}" Value="True">
-                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                    <DataTrigger Binding="{Binding HealthState}" Value="Installed">
+                                                                        <Setter Property="Background" Value="{DynamicResource Text.StatusIdle}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding HealthState}" Value="UpToDate">
+                                                                        <Setter Property="Background" Value="{DynamicResource Status.Success}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding HealthState}" Value="UpdateAvailable">
+                                                                        <Setter Property="Background" Value="{DynamicResource Status.Warning}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding HealthState}" Value="Broken">
+                                                                        <Setter Property="Background" Value="{DynamicResource Status.Danger}"/>
                                                                     </DataTrigger>
                                                                 </Style.Triggers>
                                                             </Style>
                                                         </Border.Style>
-                                                        <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
                                                     </Border>
-                                                    <TextBlock Text="{Binding Title}"
-                                                               FontSize="{StaticResource Type.BodyStrong}"
-                                                               FontWeight="SemiBold"
-                                                               Foreground="{DynamicResource Text.Heading}"
-                                                               TextTrimming="CharacterEllipsis"/>
-                                                </DockPanel>
-                                                <TextBlock Text="{Binding Notes}"
-                                                           FontSize="{StaticResource Type.Caption}"
-                                                           Foreground="{DynamicResource Text.Muted}"
-                                                           TextTrimming="CharacterEllipsis"
-                                                           Margin="0,2,0,0"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
-                                            <!-- Rename (custom runners) and launch options, shown on the hovered or selected row -->
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <StackPanel.Style>
-                                                    <Style TargetType="StackPanel">
-                                                        <Setter Property="Opacity" Value="0"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                                <Setter Property="Opacity" Value="1"/>
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                                <Setter Property="Opacity" Value="1"/>
-                                                            </DataTrigger>
-                                                            <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                                                                <Setter Property="Opacity" Value="1"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </StackPanel.Style>
-                                                <Button Style="{StaticResource CardPencilButton}"
-                                                        HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,4,0"
-                                                        Tag="{Binding Profile}"
-                                                        ToolTip="Rename this runner"
-                                                        AutomationProperties.Name="Rename runner"
-                                                        Click="RenameRunner_Click">
-                                                    <TextBlock Text="&#xE70F;" FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="12"/>
-                                                </Button>
-                                                <Button Style="{StaticResource CardIconButton}"
-                                                        HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0"
-                                                        Tag="{Binding}"
-                                                        ToolTip="Launch options for this runner"
-                                                        AutomationProperties.Name="Launch options"
-                                                        Click="OpenRunnerSettings_Click">
-                                                    <TextBlock Text="&#xE713;" FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="12"/>
-                                                </Button>
-                                            </StackPanel>
-                                            <!-- Favourite star: outline when off, gold and filled when on -->
-                                            <Button x:Name="StarButton"
-                                                    Tag="{Binding}"
-                                                    AutomationProperties.Name="Favourite"
-                                                    Click="ToggleFavorite_Click">
-                                                <Button.Style>
-                                                    <Style TargetType="Button" BasedOn="{StaticResource CardStarButton}">
-                                                        <Setter Property="ToolTip" Value="Add to favourites"/>
-                                                        <Style.Triggers>
-                                                            <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                                                <Setter Property="ToolTip" Value="Remove from favourites"/>
-                                                            </DataTrigger>
-                                                        </Style.Triggers>
-                                                    </Style>
-                                                </Button.Style>
-                                                <TextBlock FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="16">
-                                                    <TextBlock.Style>
-                                                        <Style TargetType="TextBlock">
-                                                            <Setter Property="Text" Value="&#xE734;"/>
+                                                    <TextBlock FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="16"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="&#xE896;"/>
+                                                                <Setter Property="Foreground" Value="{DynamicResource Text.Muted}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HealthState}" Value="UpToDate">
+                                                                        <Setter Property="Text" Value="&#xE73E;"/>
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding HealthState}" Value="UpdateAvailable">
+                                                                        <Setter Property="Text" Value="&#xE895;"/>
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding HealthState}" Value="Broken">
+                                                                        <Setter Property="Text" Value="&#xE7BA;"/>
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
+                                                <Grid Width="44" Height="44" Visibility="{x:Static local:CoverPortraits.ArtVisibility}">
+                                                    <Border CornerRadius="10" FlowDirection="LeftToRight" Background="{Binding Converter={x:Static local:CoverPortraits.Converter}}">
+                                                        <Border.Style>
+                                                            <Style TargetType="Border">
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HealthState}" Value="NotInstalled">
+                                                                        <Setter Property="Opacity" Value="0.6"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Border.Style>
+                                                    </Border>
+                                                    <Grid Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-4,-4">
+                                                        <Ellipse Fill="{DynamicResource Surface.PortraitBadge}"/>
+                                                        <Ellipse Opacity="0.55" Margin="2">
+                                                            <Ellipse.Style>
+                                                                <Style TargetType="Ellipse">
+                                                                    <Setter Property="Fill" Value="{DynamicResource Surface.Elevated}"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding HealthState}" Value="Installed">
+                                                                            <Setter Property="Fill" Value="{DynamicResource Text.StatusIdle}"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding HealthState}" Value="UpToDate">
+                                                                            <Setter Property="Fill" Value="{DynamicResource Status.Success}"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding HealthState}" Value="UpdateAvailable">
+                                                                            <Setter Property="Fill" Value="{DynamicResource Status.Warning}"/>
+                                                                        </DataTrigger>
+                                                                        <DataTrigger Binding="{Binding HealthState}" Value="Broken">
+                                                                            <Setter Property="Fill" Value="{DynamicResource Status.Danger}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Ellipse.Style>
+                                                        </Ellipse>
+                                                        <TextBlock FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="9"
+                                                               HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="&#xE896;"/>
+                                                                <Setter Property="Foreground" Value="{DynamicResource Text.Muted}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HealthState}" Value="UpToDate">
+                                                                        <Setter Property="Text" Value="&#xE73E;"/>
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding HealthState}" Value="UpdateAvailable">
+                                                                        <Setter Property="Text" Value="&#xE895;"/>
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding HealthState}" Value="Broken">
+                                                                        <Setter Property="Text" Value="&#xE7BA;"/>
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Text.Heading}"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    </Grid>
+                                                </Grid>
+                                                </Grid>
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <DockPanel>
+                                                        <Border DockPanel.Dock="Right" Background="{DynamicResource Badge.InfoSurface}" CornerRadius="4" Padding="6,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsNew}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Title}"
+                                                                   FontSize="{StaticResource Type.BodyStrong}"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource Text.Heading}"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                    </DockPanel>
+                                                    <TextBlock Text="{Binding Notes}"
+                                                               FontSize="{StaticResource Type.Caption}"
+                                                               Foreground="{DynamicResource Text.Muted}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0">
+                                                <!-- Rename (custom runners) and launch options, shown on the hovered or selected row -->
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <StackPanel.Style>
+                                                        <Style TargetType="StackPanel">
+                                                            <Setter Property="Opacity" Value="0"/>
                                                             <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
-                                                                    <Setter Property="Text" Value="&#xE735;"/>
+                                                                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                                    <Setter Property="Opacity" Value="1"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                                    <Setter Property="Opacity" Value="1"/>
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                                                                    <Setter Property="Opacity" Value="1"/>
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
-                                                    </TextBlock.Style>
-                                                </TextBlock>
-                                            </Button>
-                                            </StackPanel>
-                                        </Grid>
+                                                    </StackPanel.Style>
+                                                    <Button Style="{StaticResource CardPencilButton}"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,4,0"
+                                                            Tag="{Binding Profile}"
+                                                            ToolTip="Rename this runner"
+                                                            AutomationProperties.Name="Rename runner"
+                                                            Click="RenameRunner_Click">
+                                                        <TextBlock Text="&#xE70F;" FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="12"/>
+                                                    </Button>
+                                                    <Button Style="{StaticResource CardIconButton}"
+                                                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0"
+                                                            Tag="{Binding}"
+                                                            ToolTip="Launch options for this runner"
+                                                            AutomationProperties.Name="Launch options"
+                                                            Click="OpenRunnerSettings_Click">
+                                                        <TextBlock Text="&#xE713;" FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="12"/>
+                                                    </Button>
+                                                </StackPanel>
+                                                <!-- Favourite star: outline when off, gold and filled when on -->
+                                                <Button x:Name="StarButton"
+                                                        Tag="{Binding}"
+                                                        AutomationProperties.Name="Favourite"
+                                                        Click="ToggleFavorite_Click">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource CardStarButton}">
+                                                            <Setter Property="ToolTip" Value="Add to favourites"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                                    <Setter Property="ToolTip" Value="Remove from favourites"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                    <TextBlock FontFamily="{DynamicResource Font.Icon}" FontWeight="Normal" TextOptions.TextFormattingMode="Display" FontSize="16">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="&#xE734;"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                                        <Setter Property="Text" Value="&#xE735;"/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Button>
+                                                </StackPanel>
+                                            </Grid>
+                                        </DataTemplate>
+                                    <DataTemplate x:Key="AddRunnerTemplate">
+                                        <Button Style="{StaticResource AddRunnerCardButton}"
+                                                Content="Add Custom Runner"
+                                                AutomationProperties.Name="Add Custom Runner"
+                                                Click="AddCustomRunner_Click"/>
                                     </DataTemplate>
-                                <DataTemplate x:Key="AddRunnerTemplate">
-                                    <Button Style="{StaticResource AddRunnerCardButton}"
-                                            Content="Add Custom Runner"
-                                            AutomationProperties.Name="Add Custom Runner"
-                                            Click="AddCustomRunner_Click"/>
-                                </DataTemplate>
-                            </ListBox.Resources>
-                            <ListBox.ItemTemplateSelector>
-                                <controls:RunnerTemplateSelector RunnerTemplate="{StaticResource RunnerCardTemplate}"
-                                                                 AddTemplate="{StaticResource AddRunnerTemplate}"/>
-                            </ListBox.ItemTemplateSelector>
-                        </ListBox>
-                    </ScrollViewer>
-
-                    <!-- The registry supplies the same ordered cards for this list and Check for all updates. -->
-                    <ScrollViewer x:Name="LaunchGameLibrary" Visibility="Collapsed" Grid.Column="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel x:Name="LaunchGameCardList"/>
+                                </ListBox.Resources>
+                                <ListBox.ItemTemplateSelector>
+                                    <controls:RunnerTemplateSelector RunnerTemplate="{StaticResource RunnerCardTemplate}"
+                                                                     AddTemplate="{StaticResource AddRunnerTemplate}"/>
+                                </ListBox.ItemTemplateSelector>
+                            </ListBox>
+                        </StackPanel>
                     </ScrollViewer>
 
                     <!-- Launch Games: the games the player added, each opening the card of the runner that plays it (MainWindow.Games.cs) -->

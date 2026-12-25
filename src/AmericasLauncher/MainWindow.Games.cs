@@ -76,7 +76,7 @@ public partial class MainWindow
     {
         _selection.LeaveRunnerPages();
         RunnerConsole.BindLog(null);
-        ShowRunnerLibrary(null);
+        ShowRunnerLibrary(games: true);
         LaunchSummary.Visibility = Progress.Visibility = CnfSummary.Visibility = CnfLmbHost.Visibility = Visibility.Collapsed;
         RunnerLogBox.Visibility = Visibility.Collapsed;
         GameNoRunnerTitle.Text = title;
