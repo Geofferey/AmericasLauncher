@@ -66,6 +66,11 @@ Check(Folders("NVIDIA GeForce RTX 2080Ti", Newer) == Folders(Older, Newer), "suf
 Check(Folders("NVIDIA GeForce GTX 1080", Newer) == "dlss", "ignore unrelated cards");
 Check(Folders() == "dlss-nr-compat", "unchanged fallback");
 
+// Larp More Better keeps both builds under dlssnr\ (the Runtime page checks them there).
+Check(DlssNeuralRendering.LmbPathOf(@"dlss\nvngx_dlssnr.dll") == @"dlssnr\standard\nvngx_dlssnr.dll", "LMB path of the signed build");
+Check(DlssNeuralRendering.LmbPathOf("dlss-nr-compat/nvngx_dlssnr.dll") == @"dlssnr\fp16\nvngx_dlssnr.dll", "LMB path of the compat build");
+Check(DlssNeuralRendering.LmbPathOf(@"dlss\nvngx_dlss.dll") == @"dlss\nvngx_dlss.dll", "other files keep their path");
+
 // Use a tiny synthetic archive with the same two member paths. An invalid second member
 // must not replace the first DLL or leave a new file on either search path.
 var nr = Directory.CreateTempSubdirectory("nr-check-");
