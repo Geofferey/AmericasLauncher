@@ -18,7 +18,9 @@ internal static partial class RunnerIdMigration
         var configPath = Path.Combine(root, "config.json");
         var config = ConfigService.Load(configPath, out var original);
         NormalizeProfiles(profiles);
-        if (Apply(config, profiles)) SaveConfig(configPath, config, original);
+        var changed = Apply(config, profiles);
+        changed |= GameList.AddConfiguredGame(config);
+        if (changed) SaveConfig(configPath, config, original);
         NormalizeShortcuts(args, profiles);
 
         var launchOptions = LaunchOptionsStore.Load(Path.Combine(root, "launch-options.json"));
