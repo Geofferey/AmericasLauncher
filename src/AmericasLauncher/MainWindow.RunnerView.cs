@@ -90,7 +90,9 @@ public partial class MainWindow
         else
         {
             SelectOtherRunner(card);
+            // On Launch Games nothing switches the page: show the card here, if it was selected.
             if (!GamesPageOpen) OtherRunnersNavButton.IsChecked = true;
+            else if (_selection.OtherRunnersCard == card) _selection.ShowOtherRunners();
         }
         return _selection.Current == card;
     }
