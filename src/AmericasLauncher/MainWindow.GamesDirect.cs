@@ -19,7 +19,7 @@ namespace AmericasLauncher;
 public partial class MainWindow
 {
     private const string DirectKeyPrefix = "game:";
-    private readonly Dictionary<string, Process> _directGames = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, DirectRun> _directGames = new(StringComparer.OrdinalIgnoreCase);
     private Action<ImageSource>? _directKeyArt;
 
     /// <summary>The key of a direct game's play time, log and running screen.</summary>
@@ -51,6 +51,7 @@ public partial class MainWindow
             : info.Version.Length > 0 ? "Version " + info.Version : "";
         GameDirectInfo.Visibility = GameDirectInfo.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         GameArgsBox.Text = game.Arguments;
+        ShowDirectLauncher(game);
         ShowDirectOptionsNote(game);
         GameDirectLaunchButton.IsEnabled = filesThere;
         ShowDirectArt(info);
@@ -78,11 +79,57 @@ public partial class MainWindow
 
     private void GameArgsBox_LostFocus(object sender, RoutedEventArgs e) => SaveDirectArguments();
 
-    /// <summary>The options header says what the game starts with, so it can stay folded.</summary>
-    private void ShowDirectOptionsNote(GameEntry game) =>
-        GameOptionsNote.Text = game.Arguments.Length > 0
-            ? Localizer.T("Starts with:") + " " + game.Arguments
+    /// <summary>The options header says what starts the game and with what, so it can stay folded.</summary>
+    private void ShowDirectOptionsNote(GameEntry game)
+    {
+        var launcher = game.LauncherExe.Length > 0 ? Path.GetFileName(game.LauncherExe) : "";
+        var parts = new[] { launcher, game.Arguments }.Where(p => p.Length > 0).ToArray();
+        GameOptionsNote.Text = parts.Length > 0
+            ? Localizer.T("Starts with:") + " " + string.Join(" ", parts)
             : Localizer.T("Arguments the game's .exe gets when it starts, saved with this game.");
+    }
+
+    private void ShowDirectLauncher(GameEntry game)
+    {
+        var set = game.LauncherExe.Length > 0;
+        GameLauncherChip.Text = game.LauncherExe;
+        GameLauncherChip.Visibility = set ? Visibility.Visible : Visibility.Collapsed;
+        GameLauncherNone.Visibility = set ? Visibility.Collapsed : Visibility.Visible;
+        GameLauncherClearButton.IsEnabled = set;
+    }
+
+    private void GameLauncherChoose_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedGame is not { IsDirect: true } game) return;
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = Localizer.T("Select the program that starts the game"),
+            Filter = Localizer.T("Program (*.exe)") + "|*.exe",
+            InitialDirectory = Directory.Exists(game.Folder) ? game.Folder : "",
+        };
+        if (dlg.ShowDialog(this) != true || !GamePaths.GameExeExists(dlg.FileName)) return;
+        if (string.Equals(dlg.FileName, game.Exe, StringComparison.OrdinalIgnoreCase))
+        {
+            LocBox.Show("That is the game's own .exe. Choose the program that starts it, or leave Launcher empty.", GamesCaption,
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        SetDirectLauncher(game, dlg.FileName);
+    }
+
+    private void GameLauncherClear_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedGame is { IsDirect: true } game) SetDirectLauncher(game, "");
+    }
+
+    private void SetDirectLauncher(GameEntry game, string launcher)
+    {
+        if (game.LauncherExe == launcher) return;
+        game.LauncherExe = launcher;
+        _configService.Save(_config);
+        ShowDirectLauncher(game);
+        ShowDirectOptionsNote(game);
+    }
 
     private void SaveDirectArguments()
     {
@@ -110,22 +157,29 @@ public partial class MainWindow
             LocBox.Show($"The files of {game.Name} are not there any more: {game.Exe}", GamesCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        // The game's launcher when it has one (it starts the game), else the game's own exe.
+        var start = DirectStartExe(game);
+        if (start == null)
+        {
+            LocBox.Show($"The launcher of {game.Name} is not there any more: {game.LauncherExe}. Choose it again, or clear it, under Command line.",
+                GamesCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
 
         var log = _runnerLogs.Get(key);
         Process? process;
         try
         {
-            var start = new ProcessStartInfo(game.Exe, game.Arguments)
+            process = Process.Start(new ProcessStartInfo(start, game.Arguments)
             {
-                // A shortcut's Start in folder when it had one, else the exe's own.
-                WorkingDirectory = Directory.Exists(game.WorkingFolder) ? game.WorkingFolder : Path.GetDirectoryName(game.Exe) ?? game.Folder,
+                // A shortcut's Start in folder when it had one, else the folder of what starts.
+                WorkingDirectory = Directory.Exists(game.WorkingFolder) ? game.WorkingFolder : Path.GetDirectoryName(start) ?? game.Folder,
                 UseShellExecute = false,
-            };
-            process = Process.Start(start);
+            });
         }
         catch (Win32Exception ex)
         {
-            // 740: the game asks to run as administrator, which a plain start cannot give it.
+            // 740: the program asks to run as administrator, which a plain start cannot give it.
             var message = ex.NativeErrorCode == 740
                 ? $"{game.Name} asks to run as administrator, so it cannot be started from here."
                 : $"{game.Name} could not be started: {ex.Message}";
@@ -135,44 +189,122 @@ public partial class MainWindow
         }
         if (process == null) return;
 
-        log.Write($"Started {game.Exe}" + (game.Arguments.Length > 0 ? " " + game.Arguments : "") + ".");
-        _directGames[key] = process;
-        process.EnableRaisingEvents = true;
-        process.Exited += (_, _) => Dispatcher.BeginInvoke(() => DirectGameExited(key, game, process));
+        log.Write($"Started {start}" + (game.Arguments.Length > 0 ? " " + game.Arguments : "") + ".");
+        var run = new DirectRun(game, process, start);
+        _directGames[key] = run;
         PlayTimeStart(key, game.Name);
         UpdateDirectGameState(game);
-        if (process.HasExited) DirectGameExited(key, game, process);   // it ended before Exited was wired
+        run.Timer.Tick += (_, _) => WatchDirectGame(key, run);
+        run.Timer.Start();
     }
 
-    private void DirectGameExited(string key, GameEntry game, Process process)
+    /// <summary>The exe that starts the game: its launcher when one is set (null when that is gone), else the game's own.</summary>
+    private static string? DirectStartExe(GameEntry game) =>
+        game.LauncherExe.Length == 0 ? game.Exe : GamePaths.GameExeExists(game.LauncherExe) ? game.LauncherExe : null;
+
+    /// <summary>
+    /// A game started directly, while it runs. What was started may be the game's launcher, which can end as soon as
+    /// the game is up: the game's own exe is looked for by its path and followed too, and the run lasts while either runs.
+    /// </summary>
+    private sealed class DirectRun(GameEntry game, Process started, string startedExe)
     {
-        if (!_directGames.TryGetValue(key, out var tracked) || tracked != process) return;
-        _directGames.Remove(key);
-        var code = 0;
-        try { code = process.ExitCode; } catch (InvalidOperationException) { }
-        var log = _runnerLogs.Get(key);
-        log.Write(code == 0 ? "The game has closed." : $"The game has closed (exit code {code}).");
-        if (PlayTimeStop(key) is { } played) log.Write(played);
-        process.Dispose();
-        if (SelectedGame == game && GameDirectPanel.IsVisible) UpdateDirectGameState(game);
+        public GameEntry Game { get; } = game;
+        public Process Started { get; } = started;
+        public bool ThroughLauncher { get; } = !string.Equals(startedExe, game.Exe, StringComparison.OrdinalIgnoreCase);
+        public RunningProcess? GameProcess { get; set; }
+        public int GamePid { get; set; }
+        public DateTime? StartedEndedAt { get; set; }
+        public System.Windows.Threading.DispatcherTimer Timer { get; } = new() { Interval = TimeSpan.FromSeconds(2) };
     }
 
-    /// <summary>Asks the game to close, as its window's close button does; ends it after ten seconds if it is still running.</summary>
+    // A launcher may end before its game is up: the game has this long to appear.
+    private static readonly TimeSpan GameAppearsWithin = TimeSpan.FromMinutes(1);
+
+    private void WatchDirectGame(string key, DirectRun run)
+    {
+        if (!_directGames.TryGetValue(key, out var tracked) || tracked != run) { run.Timer.Stop(); return; }
+        var log = _runnerLogs.Get(key);
+        if (run.ThroughLauncher && run.GameProcess == null && FindRunningExe(run.Game.Exe) is var (found, pid))
+        {
+            (run.GameProcess, run.GamePid) = (found, pid);
+            log.Write($"The game is running: {run.Game.Exe}.");
+        }
+        bool startedRuns;
+        try { startedRuns = !run.Started.HasExited; }
+        catch (InvalidOperationException) { startedRuns = false; }
+        if (!startedRuns && run.StartedEndedAt == null)
+        {
+            run.StartedEndedAt = DateTime.UtcNow;
+            if (run.ThroughLauncher) log.Write("The launcher has closed.");
+        }
+        var gameRuns = run.GameProcess is { HasExited: false };
+        var waitingForGame = run.ThroughLauncher && run.GameProcess == null
+            && run.StartedEndedAt is { } ended && DateTime.UtcNow - ended < GameAppearsWithin;
+        if (startedRuns || gameRuns || waitingForGame) return;
+        if (run.ThroughLauncher && run.GameProcess == null) log.Write("The game did not start within a minute of its launcher closing.");
+        EndDirectRun(key, run);
+    }
+
+    /// <summary>A running process of that exe (by its full path), or null.</summary>
+    private static (RunningProcess Process, int Pid)? FindRunningExe(string exe)
+    {
+        foreach (var process in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(exe)))
+        {
+            using (process)
+            {
+                if (RunningProcess.Open(process.Id) is not { } running) continue;
+                if (string.Equals(running.Path, exe, StringComparison.OrdinalIgnoreCase)) return (running, process.Id);
+                running.Dispose();
+            }
+        }
+        return null;
+    }
+
+    private void EndDirectRun(string key, DirectRun run)
+    {
+        run.Timer.Stop();
+        if (!_directGames.TryGetValue(key, out var tracked) || tracked != run) return;
+        _directGames.Remove(key);
+        var log = _runnerLogs.Get(key);
+        log.Write("The game has closed.");
+        if (PlayTimeStop(key) is { } played) log.Write(played);
+        run.GameProcess?.Dispose();
+        run.Started.Dispose();
+        if (SelectedGame == run.Game && GameDirectPanel.IsVisible) UpdateDirectGameState(run.Game);
+    }
+
+    /// <summary>
+    /// Asks the game, then what started it, to close as their windows' close buttons do; ends whichever still runs after
+    /// ten seconds. The run then ends at its next check.
+    /// </summary>
     private async Task StopDirectGameAsync(string key)
     {
-        if (!_directGames.TryGetValue(key, out var process)) return;
+        if (!_directGames.TryGetValue(key, out var run)) return;
         var log = _runnerLogs.Get(key);
+        log.Write("Stopping the game...");
+        bool AskToClose(int pid)
+        {
+            try
+            {
+                using var process = Process.GetProcessById(pid);
+                return !process.HasExited && process.CloseMainWindow();
+            }
+            catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception) { return false; }
+        }
+        bool StartedRuns()
+        {
+            try { return !run.Started.HasExited; }
+            catch (InvalidOperationException) { return false; }
+        }
+        if (run.GameProcess is { HasExited: false }) AskToClose(run.GamePid);
+        if (StartedRuns()) { try { run.Started.CloseMainWindow(); } catch (InvalidOperationException) { } }
+
+        var until = DateTime.UtcNow.AddSeconds(10);
+        while (DateTime.UtcNow < until && (StartedRuns() || run.GameProcess is { HasExited: false })) await Task.Delay(500);
         try
         {
-            if (process.HasExited) return;
-            log.Write("Stopping the game...");
-            if (process.CloseMainWindow())
-            {
-                using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-                try { await process.WaitForExitAsync(wait.Token); return; }
-                catch (OperationCanceledException) { }
-            }
-            if (!process.HasExited) process.Kill(entireProcessTree: true);
+            if (run.GameProcess is { HasExited: false } game && !game.Terminate()) log.Write("[!!] Could not end the game.");
+            if (StartedRuns()) run.Started.Kill(entireProcessTree: true);
         }
         catch (Exception ex) when (ex is InvalidOperationException or Win32Exception or NotSupportedException)
         {
