@@ -118,6 +118,20 @@ try
     Check(SteamLibrary.Find(gdk, steamRoot) == null, "an exe outside Steam's libraries");
     Check(SteamLibrary.Find(steamExe, Path.Combine(root, "NoSteam")) == null, "no Steam folder");
 
+    // 6c. A shortcut gives a game what it starts with and the icon it shows (Add game reads it with ReadLink):
+    // written with the launcher's own CreateLink, read back with the icon's variables expanded.
+    var lnk = Path.Combine(root, "Sample Raceway.lnk");
+    var workDir = Path.GetDirectoryName(steamExe)!;
+    ShortcutService.CreateLink(lnk, steamExe, "-windowed -lang en", workDir, @"%SystemRoot%\System32\shell32.dll", "Sample", minimized: false, iconIndex: 3);
+    var read = ShortcutService.ReadLink(lnk);
+    Check(read != null && read.Target.Equals(steamExe, StringComparison.OrdinalIgnoreCase) && read.Arguments == "-windowed -lang en"
+        && read.WorkingDir.Equals(workDir, StringComparison.OrdinalIgnoreCase), $"shortcut target, arguments, start in: {read}");
+    Check(read != null && read.IconIndex == 3
+        && read.IconPath.Equals(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "shell32.dll"), StringComparison.OrdinalIgnoreCase),
+        $"shortcut icon, variables expanded: {read}");
+    File.WriteAllText(Path.Combine(root, "not-a-link.lnk"), "text");
+    Check(ShortcutService.ReadLink(Path.Combine(root, "not-a-link.lnk")) == null, "a file that is not a shortcut");
+
     // 7. The configured game becomes the first entry once, with no runner, and is kept as it is after that.
     var config = new AppConfig { GameFolder = Path.GetDirectoryName(gdk)!, GameExe = gdk };
     Check(GameList.AddConfiguredGame(config), "configured game added");

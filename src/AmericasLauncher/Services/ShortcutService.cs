@@ -24,9 +24,44 @@ internal static class ShortcutService
     /// <summary>Sizes in the .ico: the shell picks the closest one for the desktop, Start and the taskbar.</summary>
     private static readonly int[] IconSizes = [256, 48, 32, 24, 16];
 
+    /// <summary>What a shortcut starts: its target, arguments and start-in folder, and the icon it shows ("" when none).</summary>
+    internal sealed record LinkInfo(string Target, string Arguments, string WorkingDir, string IconPath, int IconIndex);
+
+    /// <summary>
+    /// Reads a shortcut (.lnk) with the shell's IShellLink: what it starts and the icon it shows, with environment
+    /// variables such as %SystemRoot% expanded. Null when the file is not a shortcut that can be read.
+    /// </summary>
+    public static LinkInfo? ReadLink(string linkPath)
+    {
+        if (!File.Exists(linkPath)) return null;
+        var link = (IShellLinkW)new ShellLink();
+        try
+        {
+            ((IPersistFile)link).Load(linkPath, 0);   // STGM_READ
+            var text = new System.Text.StringBuilder(4096);
+            string Read(Action<System.Text.StringBuilder> get)
+            {
+                text.Clear();
+                get(text);
+                return Environment.ExpandEnvironmentVariables(text.ToString().Trim());
+            }
+            var target = Read(t => link.GetPath(t, t.Capacity, IntPtr.Zero, 0));
+            var arguments = Read(t => link.GetArguments(t, t.Capacity));
+            var workingDir = Read(t => link.GetWorkingDirectory(t, t.Capacity));
+            var index = 0;
+            var icon = Read(t => link.GetIconLocation(t, t.Capacity, out index));
+            return new LinkInfo(target, arguments, workingDir, icon, index);
+        }
+        catch (Exception ex) when (ex is COMException or IOException or UnauthorizedAccessException or ArgumentException) { return null; }
+        finally
+        {
+            Marshal.FinalReleaseComObject(link);
+        }
+    }
+
     /// <summary>Writes (or replaces) a shortcut at <paramref name="linkPath"/>.</summary>
     public static void CreateLink(string linkPath, string target, string arguments, string workingDir, string? iconPath,
-        string description, bool minimized)
+        string description, bool minimized, int iconIndex = 0)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(linkPath)!);
         var link = (IShellLinkW)new ShellLink();
@@ -37,7 +72,7 @@ internal static class ShortcutService
             link.SetWorkingDirectory(workingDir);
             link.SetDescription(description.Length > 259 ? description[..259] : description);
             link.SetShowCmd(minimized ? ShowMinNoActive : ShowNormal);
-            link.SetIconLocation(string.IsNullOrEmpty(iconPath) ? target : iconPath, 0);
+            link.SetIconLocation(string.IsNullOrEmpty(iconPath) ? target : iconPath, iconIndex);
             ((IPersistFile)link).Save(linkPath, true);
         }
         finally
