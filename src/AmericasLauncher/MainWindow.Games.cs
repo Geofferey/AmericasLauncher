@@ -490,6 +490,7 @@ public partial class MainWindow
         {
             Id = GameEntry.NewId(), Name = game.Name, NameSetByPlayer = game.NameSetByPlayer, Folder = game.Folder, Exe = game.Exe,
             Arguments = game.Arguments, WorkingFolder = game.WorkingFolder, IconPath = game.IconPath, IconIndex = game.IconIndex,
+            LauncherExe = game.LauncherExe,
         };
         copy.RunnerId = PickGameRunner(copy.Name) ?? "";
         _config.Games.Insert(_config.Games.IndexOf(game) + 1, copy);
