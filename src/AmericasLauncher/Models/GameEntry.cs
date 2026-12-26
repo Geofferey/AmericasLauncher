@@ -35,6 +35,12 @@ public sealed class GameEntry
     /// <summary>The command line a directly started game gets ("" = none).</summary>
     public string Arguments { get; set; } = "";
 
+    /// <summary>
+    /// For a game started directly: a program that starts it, such as a launcher of its own next to it ("" = the game's
+    /// own exe starts). <see cref="Exe"/> stays the game's own exe: its name and art, and the process that is followed.
+    /// </summary>
+    public string LauncherExe { get; set; } = "";
+
     /// <summary>The folder a directly started game starts in ("" = the exe's own folder), as a shortcut's Start in.</summary>
     public string WorkingFolder { get; set; } = "";
 
