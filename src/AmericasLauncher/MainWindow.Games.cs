@@ -191,7 +191,10 @@ public partial class MainWindow
         var info = GameIdentity.Detect(game.Exe, game.Folder);
         var tile = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
         tile.SetResourceReference(Border.BackgroundProperty, "Surface.Elevated");
+        // The logo the game's manifest names, else the icon inside its exe (most games have no manifest).
         if (LoadGameImage(info.Logo) is { } logo) tile.Background = new ImageBrush(logo) { Stretch = Stretch.UniformToFill };
+        else if (LoadExeIcon(game.Exe) is { } icon)
+            tile.Background = new ImageBrush(icon) { Stretch = Stretch.Uniform, Viewport = new Rect(0.1, 0.1, 0.8, 0.8) };
         else
         {
             var glyph = new TextBlock { Text = "\uE7FC", FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
@@ -276,6 +279,28 @@ public partial class MainWindow
     }
 
     /// <summary>An image the game ships (its logo or splash), read once into memory; null when there is none.</summary>
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int SHDefExtractIconW(string iconFile, int index, uint flags, out IntPtr large, IntPtr small, uint size);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool DestroyIcon(IntPtr icon);
+
+    /// <summary>The first icon inside the exe, at up to 256 pixels; null when it has none or cannot be read.</summary>
+    private static BitmapSource? LoadExeIcon(string exe)
+    {
+        if (!GamePaths.GameExeExists(exe)) return null;
+        // 0 = S_OK; 1 (S_FALSE) means the file has no icon. The size's low word is the large icon's.
+        if (SHDefExtractIconW(exe, 0, 0, out var icon, IntPtr.Zero, 256) != 0 || icon == IntPtr.Zero) return null;
+        try
+        {
+            var source = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            source.Freeze();
+            return source;
+        }
+        catch (Exception) { return null; }   // a broken icon only means no art
+        finally { DestroyIcon(icon); }
+    }
+
     private static BitmapImage? LoadGameImage(string path)
     {
         if (path.Length == 0) return null;
