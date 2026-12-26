@@ -152,6 +152,9 @@ public sealed class AppConfig
     /// <summary>The Skip Player Inputs release the launcher installed (empty when unknown or not installed).</summary>
     public string SkipInputsInstalledTag { get; set; } = "";
 
+    /// <summary>The Chrono Felon release AmericasLauncher downloaded (empty when none): Services/ChronoFelonService.cs.</summary>
+    public string ChronoFelonTag { get; set; } = "";
+
     /// <summary>Xbox (XInput) controller moves focus and clicks in the launcher. Paused while a game runs.</summary>
     public bool EnableControllerNavigation { get; set; } = true;
 
