@@ -48,9 +48,9 @@ public partial class MainWindow
             return;
         }
         FillGameRunnerBox(game, installedOnly: false);
-        if (game.IsDirect)
+        if (game.StartsDirectly)
         {
-            ShowDirectGame(game);   // no runner: the game's own exe (MainWindow.GamesDirect.cs)
+            ShowDirectGame(game);   // the game's own exe, directly or through Chrono Felon (MainWindow.GamesDirect.cs)
             return;
         }
         if (game.RunnerId.Length == 0 || _runnerRegistry.FindCard(game.RunnerId) is not { } card)
@@ -122,9 +122,9 @@ public partial class MainWindow
             OpenGamesPage();
             return;
         }
-        if (game.IsDirect)
+        if (game.StartsDirectly)
         {
-            LocBox.Show($"{game.Name} starts directly, without a runner. Quick Play on Home plays a game with its runner, so it cannot be the favourite.",
+            LocBox.Show($"{game.Name} starts without a runner. Quick Play on Home plays a game with its runner, so it cannot be the favourite.",
                 GamesCaption, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
@@ -335,7 +335,9 @@ public partial class MainWindow
             .ToList();
 
     private string GameRunnerTitle(string id) =>
-        id == GameEntry.DirectRunnerId ? "Starts directly" : _runnerRegistry.FindCard(id)?.Title ?? id;
+        id == GameEntry.DirectRunnerId ? "Starts directly"
+        : id == GameEntry.ChronoFelonRunnerId ? "Chrono Felon (date changer)"
+        : _runnerRegistry.FindCard(id)?.Title ?? id;
 
     // As Settings > Steam: at first only the game's own runner is listed, the installed ones when the list opens.
     private void FillGameRunnerBox(GameEntry game, bool installedOnly)
@@ -346,6 +348,7 @@ public partial class MainWindow
             GameRunnerBox.Items.Clear();
             GameRunnerBox.Items.Add(new ComboBoxItem { Content = "Choose a runner", Tag = "" });
             GameRunnerBox.Items.Add(new ComboBoxItem { Content = "Start the game directly", Tag = GameEntry.DirectRunnerId });
+            GameRunnerBox.Items.Add(new ComboBoxItem { Content = "Start with Chrono Felon (date changer)", Tag = GameEntry.ChronoFelonRunnerId });
             foreach (var card in GameRunnerChoices(game.RunnerId, installedOnly))
                 GameRunnerBox.Items.Add(new ComboBoxItem { Content = card.Title, Tag = card.RunnerId });
             GameRunnerBox.SelectedItem = GameRunnerBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => SameId((string)i.Tag, game.RunnerId))
@@ -437,7 +440,7 @@ public partial class MainWindow
         }
         game.RunnerId = PickGameRunner(game.Name) ?? "";
         // The runners play the 64-bit game only. A 32-bit program is set to start directly instead of being turned away.
-        if (game.RunnerId.Length > 0 && !game.IsDirect && GamePaths.Is32BitProgram(exe))
+        if (game.RunnerId.Length > 0 && !game.StartsDirectly && GamePaths.Is32BitProgram(exe))
         {
             game.RunnerId = GameEntry.DirectRunnerId;
             LocBox.Show($"{game.Name} is a 32-bit program, which the runners do not play, so it is set to start directly. You can change its runner under Actions.",
@@ -467,6 +470,13 @@ public partial class MainWindow
         };
         direct.Click += (_, _) => { picked = GameEntry.DirectRunnerId; win.Close(); };
         stack.Children.Add(direct);
+        var chrono = new Button
+        {
+            Content = "Start with Chrono Felon (date changer)", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8),
+            Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left
+        };
+        chrono.Click += (_, _) => { picked = GameEntry.ChronoFelonRunnerId; win.Close(); };
+        stack.Children.Add(chrono);
         foreach (var c in choices)
         {
             var card = c;
