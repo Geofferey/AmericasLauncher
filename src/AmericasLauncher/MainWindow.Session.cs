@@ -342,6 +342,7 @@ public partial class MainWindow
         else if (key == RunnerIds.ReVictory) ReVIctoryStop_Click(sender, e);
         else if (key == RunnerIds.Tequila) TequilaStop();
         else if (key == RunnerIds.Coroq) CoroqStop();
+        else if (IsDirectGameKey(key)) _ = StopDirectGameAsync(key);   // MainWindow.GamesDirect.cs
         else if (SessionCnf(key) != null) CnfStop_Click(sender, e);
         else StopGame();
     }

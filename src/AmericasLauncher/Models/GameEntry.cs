@@ -20,8 +20,20 @@ public sealed class GameEntry
     public string Folder { get; set; } = "";
     public string Exe { get; set; } = "";
 
-    /// <summary>The runner that plays this entry; "" until the player picks one. It can be changed at any time.</summary>
+    /// <summary>
+    /// The runner that plays this entry; "" until the player picks one, <see cref="DirectRunnerId"/> for a game that
+    /// starts by itself. It can be changed at any time.
+    /// </summary>
     public string RunnerId { get; set; } = "";
+
+    /// <summary>A game started directly: its own exe, with <see cref="Arguments"/>, no runner.</summary>
+    public const string DirectRunnerId = "direct";
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsDirect => RunnerId == DirectRunnerId;
+
+    /// <summary>The command line a directly started game gets ("" = none).</summary>
+    public string Arguments { get; set; } = "";
 
     public static string NewId() => Guid.NewGuid().ToString("N");
 }

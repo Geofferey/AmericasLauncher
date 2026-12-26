@@ -48,6 +48,11 @@ public partial class MainWindow
             return;
         }
         FillGameRunnerBox(game, installedOnly: false);
+        if (game.IsDirect)
+        {
+            ShowDirectGame(game);   // no runner: the game's own exe (MainWindow.GamesDirect.cs)
+            return;
+        }
         if (game.RunnerId.Length == 0 || _runnerRegistry.FindCard(game.RunnerId) is not { } card)
         {
             ShowGameWithoutRunner(game.Name, game.RunnerId.Length == 0
@@ -82,6 +87,7 @@ public partial class MainWindow
         GameNoRunnerTitle.Text = title;
         GameNoRunnerText.Text = text;
         GameNoRunnerCard.Visibility = Visibility.Visible;
+        GameDirectPanel.Visibility = Visibility.Collapsed;
         RunnerView.Visibility = Visibility.Visible;
         if (Localizer.Translating) Localizer.ApplyAll();
     }
@@ -114,6 +120,12 @@ public partial class MainWindow
             _configService.Save(_config);
             UpdateOneClickState();
             OpenGamesPage();
+            return;
+        }
+        if (game.IsDirect)
+        {
+            LocBox.Show($"{game.Name} starts directly, without a runner. Quick Play on Home plays a game with its runner, so it cannot be the favourite.",
+                GamesCaption, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         if (game.RunnerId.Length == 0 || _runnerRegistry.FindCard(game.RunnerId) == null)
@@ -289,7 +301,8 @@ public partial class MainWindow
             .Where(card => SameId(card.RunnerId, currentId) || (installedOnly && CardInstalled(card)))
             .ToList();
 
-    private string GameRunnerTitle(string id) => _runnerRegistry.FindCard(id)?.Title ?? id;
+    private string GameRunnerTitle(string id) =>
+        id == GameEntry.DirectRunnerId ? "Starts directly" : _runnerRegistry.FindCard(id)?.Title ?? id;
 
     // As Settings > Steam: at first only the game's own runner is listed, the installed ones when the list opens.
     private void FillGameRunnerBox(GameEntry game, bool installedOnly)
@@ -299,6 +312,7 @@ public partial class MainWindow
         {
             GameRunnerBox.Items.Clear();
             GameRunnerBox.Items.Add(new ComboBoxItem { Content = "Choose a runner", Tag = "" });
+            GameRunnerBox.Items.Add(new ComboBoxItem { Content = "Start the game directly", Tag = GameEntry.DirectRunnerId });
             foreach (var card in GameRunnerChoices(game.RunnerId, installedOnly))
                 GameRunnerBox.Items.Add(new ComboBoxItem { Content = card.Title, Tag = card.RunnerId });
             GameRunnerBox.SelectedItem = GameRunnerBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => SameId((string)i.Tag, game.RunnerId))
@@ -381,11 +395,19 @@ public partial class MainWindow
     {
         var choices = GameRunnerChoices("");
         string? picked = null;
-        var win = NewDialog(GamesCaption, 420, 190 + 40 * Math.Max(choices.Count, 1));
+        var win = NewDialog(GamesCaption, 420, 230 + 40 * choices.Count);
         var stack = new StackPanel();
         stack.Children.Add(Txt(choices.Count == 0
-            ? "No runner is installed yet. Install one on the Runners page, then choose it for the game under Actions."
-            : $"Which runner plays {gameName}? You can change it at any time under Actions."));
+            ? $"Start {gameName} directly, or install a runner on the Runners page and choose it under Actions."
+            : $"Which runner plays {gameName}? A game that needs none starts directly. You can change it at any time under Actions."));
+        // A game that runs by itself: its own exe, with its own command line.
+        var direct = new Button
+        {
+            Content = "Start the game directly", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8),
+            Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left
+        };
+        direct.Click += (_, _) => { picked = GameEntry.DirectRunnerId; win.Close(); };
+        stack.Children.Add(direct);
         foreach (var c in choices)
         {
             var card = c;
