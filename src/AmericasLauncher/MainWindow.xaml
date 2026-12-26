@@ -1945,6 +1945,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <Border x:Name="GameDirectBanner" CornerRadius="16" MinHeight="{StaticResource Banner.Height}" Background="{DynamicResource Surface.CoverBanner}">
@@ -1976,9 +1977,35 @@
                                 </Grid>
                             </Border>
                             <Border x:Name="GameDirectLocationBar" Grid.Row="1" Style="{StaticResource SubPageCard}" Padding="14,10,8,10" Margin="0,12,0,0"/>
+                            <!-- Launcher: a program next to the game that starts it. The game's own .exe is still the one followed. -->
+                            <Border Grid.Row="2" Style="{StaticResource SubPageCard}" Padding="14,10,8,10" Margin="0,12,0,0"
+                                    ToolTip="For a game that starts through a launcher of its own. The launcher gets the command line; the game's own .exe is followed for play time and Stop, even when the launcher closes.">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Width="36" Height="36" CornerRadius="10" Margin="0,0,12,0" VerticalAlignment="Center" Background="{DynamicResource Surface.Elevated}">
+                                        <TextBlock Text="&#xE768;" Style="{StaticResource SettingsIconGlyph}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Launcher" FontSize="12" Foreground="{DynamicResource Text.Tertiary}"/>
+                                        <Grid Margin="0,4,0,0">
+                                            <controls:PathChip x:Name="GameLauncherChip" HorizontalAlignment="Left"/>
+                                            <TextBlock x:Name="GameLauncherNone" Text="None: the game's own .exe starts." VerticalAlignment="Center"
+                                                       FontSize="13" Foreground="{DynamicResource Text.Primary}"/>
+                                        </Grid>
+                                    </StackPanel>
+                                    <WrapPanel Grid.Column="2" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource DockButton}" Tag="&#xE8E5;" Content="Choose…" Click="GameLauncherChoose_Click"/>
+                                        <Button x:Name="GameLauncherClearButton" Style="{StaticResource DockButton}" Tag="&#xE711;" Content="Clear" Click="GameLauncherClear_Click"/>
+                                    </WrapPanel>
+                                </Grid>
+                            </Border>
                             <!-- The game's own launch options, folded under one header like Settings > Launch Options. Each option is a
                                  field in the panel below, saved with the game (MainWindow.GamesDirect.cs). -->
-                            <Border Grid.Row="2" Style="{StaticResource SubPageCard}" Padding="16,14" Margin="0,12,0,0" VerticalAlignment="Top">
+                            <Border Grid.Row="3" Style="{StaticResource SubPageCard}" Padding="16,14" Margin="0,12,0,0" VerticalAlignment="Top">
                                 <Expander x:Name="GameOptionsExpander" Style="{StaticResource CardExpanderStyle}" IsExpanded="False">
                                     <Expander.Header>
                                         <DockPanel>
