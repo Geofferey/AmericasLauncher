@@ -20,6 +20,7 @@ internal sealed record GameInfo(
 /// <list type="number">
 /// <item>MicrosoftGame.Config, the manifest of a Microsoft GDK game (name, publisher, version, store ID, exes);</item>
 /// <item>appxmanifest.xml, the Windows package manifest beside it;</item>
+/// <item>Steam, for a game in a Steam library: its name, and its library art as the splash (Services/SteamLibrary.cs);</item>
 /// <item>the exe's version info (product name, file description, version);</item>
 /// <item>the folder the game is in, past folders such as bin or game that say nothing;</item>
 /// <item>the exe's own file name.</item>
@@ -31,6 +32,7 @@ internal static class GameIdentity
 {
     public const string FromGameConfig = "MicrosoftGame.Config";
     public const string FromAppxManifest = "appxmanifest.xml";
+    public const string FromSteam = "Steam";
     public const string FromVersionInfo = "exe version info";
     public const string FromFolder = "folder name";
     public const string FromExeName = "exe name";
@@ -43,7 +45,8 @@ internal static class GameIdentity
         "game", "games", "bin", "binaries", "win64", "win32", "x64", "x86", "retail", "release", "shipping",
     };
 
-    public static GameInfo Detect(string exe, string folder = "")
+    /// <param name="steamRoot">Steam's folder; null reads it from the registry.</param>
+    public static GameInfo Detect(string exe, string folder = "", string? steamRoot = null)
     {
         var name = ""; var source = ""; var publisher = ""; var version = ""; var storeId = "";
         var logo = ""; var splash = "";
@@ -95,6 +98,12 @@ internal static class GameIdentity
                 All(package, "Application").Select(e => Attr(e, "Executable")).OfType<string>());
             Art(ref logo, packageDir, Attr(visuals, "Square150x150Logo"), Attr(visuals, "Square44x44Logo"), Text(properties, "Logo"));
             Art(ref splash, packageDir, Attr(First(package, "SplashScreen"), "Image"), Attr(First(package, "DefaultTile"), "Wide310x150Logo"));
+        }
+        if (SteamLibrary.Find(exe, steamRoot) is { } steam)
+        {
+            Take(FromSteam, steam.Name, null, null, null);
+            // Full paths of pictures Steam keeps, already found on disk (not names relative to a manifest).
+            if (splash.Length == 0) splash = steam.Hero.Length > 0 ? steam.Hero : steam.Header;
         }
         if (File.Exists(exe))
         {

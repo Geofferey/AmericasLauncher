@@ -79,6 +79,45 @@ try
     info = GameIdentity.Detect(plain);
     Check(info.Name == "nothing" && info.NameSource == GameIdentity.FromExeName, $"exe name: {info}");
 
+    // 6b. Steam: a game in a second library (listed with escaped backslashes) is named from its appmanifest, and its
+    // library art is the splash. Art in the current cache layout (librarycache\<appid>\) and the older flat one.
+    var steamRoot = Path.Combine(root, "Steam");
+    var library2 = Path.Combine(root, "SteamLibrary2");
+    Directory.CreateDirectory(Path.Combine(steamRoot, "steamapps"));
+    Directory.CreateDirectory(Path.Combine(library2, "steamapps"));
+    File.WriteAllText(Path.Combine(steamRoot, "steamapps", "libraryfolders.vdf"),
+        "\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t\"" + steamRoot.Replace(@"\", @"\\") + "\"\n\t}\n" +
+        "\t\"1\"\n\t{\n\t\t\"path\"\t\t\"" + library2.Replace(@"\", @"\\") + "\"\n\t}\n}\n");
+    File.WriteAllText(Path.Combine(library2, "steamapps", "appmanifest_4242.acf"),
+        "\"AppState\"\n{\n\t\"appid\"\t\t\"4242\"\n\t\"name\"\t\t\"Sample \\\"Quoted\\\" Raceway\"\n\t\"installdir\"\t\t\"SampleRaceway\"\n}\n");
+    var steamExe = Path.Combine(library2, "steamapps", "common", "SampleRaceway", "bin", "raceway.exe");
+    Directory.CreateDirectory(Path.GetDirectoryName(steamExe)!);
+    File.WriteAllBytes(steamExe, []);
+    var cache = Path.Combine(steamRoot, "appcache", "librarycache");
+    Directory.CreateDirectory(Path.Combine(cache, "4242"));
+    File.WriteAllBytes(Path.Combine(cache, "4242", "library_hero.jpg"), []);
+    info = GameIdentity.Detect(steamExe, steamRoot: steamRoot);
+    Check(info.Name == "Sample \"Quoted\" Raceway" && info.NameSource == GameIdentity.FromSteam, $"Steam name: {info}");
+    Check(info.Splash == Path.Combine(cache, "4242", "library_hero.jpg"), $"Steam hero: '{info.Splash}'");
+    File.Delete(Path.Combine(cache, "4242", "library_hero.jpg"));
+    File.WriteAllBytes(Path.Combine(cache, "4242_header.jpg"), []);
+    info = GameIdentity.Detect(steamExe, steamRoot: steamRoot);
+    Check(info.Splash == Path.Combine(cache, "4242_header.jpg"), $"older flat cache, header when no hero: '{info.Splash}'");
+    // Newer Steam: one folder per picture, named by its hash.
+    Directory.CreateDirectory(Path.Combine(cache, "4242", "0a1b2c"));
+    File.WriteAllBytes(Path.Combine(cache, "4242", "0a1b2c", "library_hero.jpg"), []);
+    info = GameIdentity.Detect(steamExe, steamRoot: steamRoot);
+    Check(info.Splash == Path.Combine(cache, "4242", "0a1b2c", "library_hero.jpg"), $"hero in a hash folder: '{info.Splash}'");
+    Directory.Delete(Path.Combine(cache, "4242", "0a1b2c"), recursive: true);
+    // A game's own manifest still names it first; Steam only adds what is missing.
+    File.WriteAllText(Path.Combine(Path.GetDirectoryName(steamExe)!, "MicrosoftGame.Config"),
+        "<Game><ShellVisuals DefaultDisplayName=\"Sample Raceway GDK\"/></Game>");
+    info = GameIdentity.Detect(steamExe, steamRoot: steamRoot);
+    Check(info.Name == "Sample Raceway GDK" && info.Splash == Path.Combine(cache, "4242_header.jpg"), $"manifest first, Steam art kept: {info}");
+    // Outside every library, or with no Steam at all: no Steam match.
+    Check(SteamLibrary.Find(gdk, steamRoot) == null, "an exe outside Steam's libraries");
+    Check(SteamLibrary.Find(steamExe, Path.Combine(root, "NoSteam")) == null, "no Steam folder");
+
     // 7. The configured game becomes the first entry once, with no runner, and is kept as it is after that.
     var config = new AppConfig { GameFolder = Path.GetDirectoryName(gdk)!, GameExe = gdk };
     Check(GameList.AddConfiguredGame(config), "configured game added");
