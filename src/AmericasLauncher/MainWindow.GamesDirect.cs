@@ -117,7 +117,8 @@ public partial class MainWindow
         {
             var start = new ProcessStartInfo(game.Exe, game.Arguments)
             {
-                WorkingDirectory = Path.GetDirectoryName(game.Exe) ?? game.Folder,
+                // A shortcut's Start in folder when it had one, else the exe's own.
+                WorkingDirectory = Directory.Exists(game.WorkingFolder) ? game.WorkingFolder : Path.GetDirectoryName(game.Exe) ?? game.Folder,
                 UseShellExecute = false,
             };
             process = Process.Start(start);
