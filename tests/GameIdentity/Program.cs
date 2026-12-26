@@ -132,6 +132,23 @@ try
     File.WriteAllText(Path.Combine(root, "not-a-link.lnk"), "text");
     Check(ShortcutService.ReadLink(Path.Combine(root, "not-a-link.lnk")) == null, "a file that is not a shortcut");
 
+    // 6d. The game behind a shortcut that starts something else: its icon's exe, else an exe its arguments name, in the
+    // target's or Start in folder. Without this, a game added from such a shortcut would be its launcher.
+    var wrapped = Path.Combine(root, "Sample Wrapped");
+    Directory.CreateDirectory(wrapped);
+    var realGame = Path.Combine(wrapped, "SampleGame.exe");
+    var launcherExe = Path.Combine(wrapped, "Launcher.exe");
+    var outside = Path.Combine(root, "Other.exe");
+    foreach (var f in new[] { realGame, launcherExe, outside }) File.WriteAllBytes(f, []);
+    ShortcutService.LinkInfo Link(string args, string icon) => new(launcherExe, args, wrapped, icon, 0);
+    Check(ShortcutGame.RealGame(Link("", realGame)) == realGame, "the icon's exe is the game");
+    Check(ShortcutGame.RealGame(Link($"/immediate /startin \"{wrapped}\" 01\\01\\2019 00:00:00 \"{realGame}\"", launcherExe)) == realGame,
+        "the exe the arguments name, quoted");
+    Check(ShortcutGame.RealGame(Link("-run SampleGame.exe -windowed", "")) == realGame, "an unquoted, relative exe in the arguments");
+    Check(ShortcutGame.RealGame(Link("", @"C:\Windows\System32\shell32.dll")) == null, "a system icon is not the game");
+    Check(ShortcutGame.RealGame(Link($"\"{outside}\"", outside)) == null, "an exe outside the game's folder is not the game");
+    Check(ShortcutGame.RealGame(new ShortcutService.LinkInfo(realGame, "", wrapped, realGame, 0)) == null, "a shortcut that starts the game itself");
+
     // 7. The configured game becomes the first entry once, with no runner, and is kept as it is after that.
     var config = new AppConfig { GameFolder = Path.GetDirectoryName(gdk)!, GameExe = gdk };
     Check(GameList.AddConfiguredGame(config), "configured game added");
