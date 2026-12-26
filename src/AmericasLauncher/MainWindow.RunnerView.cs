@@ -150,6 +150,7 @@ public partial class MainWindow
         var isLaunchGame = card.Page == RunnerPage.LaunchGame;
         ShowRunnerLibrary(GamesPageOpen ? null : isLaunchGame);
         GameNoRunnerCard.Visibility = Visibility.Collapsed;
+        GameDirectPanel.Visibility = Visibility.Collapsed;
         RunnerLogBox.Visibility = Visibility.Visible;
         LaunchBannerText.DataContext = card.Profile;
 
