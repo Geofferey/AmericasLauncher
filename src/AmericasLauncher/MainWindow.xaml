@@ -546,9 +546,11 @@
                         <!-- Runner pages below Launch Game -->
                         <Grid x:Name="LaunchSubItems" ClipToBounds="True">
                             <StackPanel>
-                            <RadioButton x:Name="OtherRunnersNavButton" GroupName="Nav"
+                            <!-- Other Runners: its runners are on Runners now (MainWindow.RunnersList.cs). Hidden, it hands a
+                                 card opened for it to Runners. -->
+                            <RadioButton x:Name="OtherRunnersNavButton" GroupName="Nav" Visibility="Collapsed"
                                          Style="{StaticResource NavSubRadioStyle}"
-                                         Checked="Nav_Checked">
+                                         Checked="OtherRunnersNav_Checked">
                                 <Grid>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                                         <TextBlock Text="Other Runners" VerticalAlignment="Center"/>

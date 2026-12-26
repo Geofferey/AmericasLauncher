@@ -48,7 +48,8 @@ public partial class MainWindow
     private bool IsStillNew(string key) => key switch
     {
         "otherRunners" => _otherRunners.Any(card => card.IsNew),
-        "launchGame" => _runnerRegistry.LaunchGameCards.Any(card => card.IsNew),
+        // Runners lists the Launch Game cards and the other runners together.
+        "launchGame" => _runnerRegistry.LaunchGameCards.Any(card => card.IsNew) || _otherRunners.Any(card => card.IsNew),
         _ => !_config.SeenNewTags.Contains(key),
     };
 

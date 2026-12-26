@@ -51,12 +51,24 @@ public partial class MainWindow
         else _selection.LeaveRunnerPages();
     }
 
+    /// <summary>
+    /// Runners: the Launch Game cards and the other runners in one list (MainWindow.RunnersList.cs). It reopens what
+    /// was shown last: a CNF prompt or LMB left open, else the other runner shown last, else the first Launch Game card.
+    /// </summary>
     private void OpenLaunchGamePage()
     {
         // Opening a specific card also checks the sidebar button. Its synchronous
         // navigation event must not replace the card requested by a shortcut.
-        if (_selection.Current?.Page == RunnerPage.LaunchGame) return;
+        if (_selection.Current != null) return;
         if (_selection.TryResumeLaunchGame(CnfHoldsPage)) return;
+        // The other runner shown last can be another CNF version while a
+        // Launch Game installation still owns the shared panel.
+        if (_selection.OtherRunnersCard is { } row && !CanRestoreCard(row)) RestoreOtherRunner(null);
+        if (_selection.TryResumeOtherRunners())
+        {
+            SyncPageRunnerStates();
+            return;
+        }
         if (_runnerRegistry.DefaultLaunchGameCard is not { } first) return;
 
         // A missing profile can leave a CNF variant first in the list. Opening
