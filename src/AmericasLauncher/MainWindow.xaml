@@ -1956,7 +1956,11 @@
                                 <Expander x:Name="GameOptionsExpander" Style="{StaticResource CardExpanderStyle}" IsExpanded="False">
                                     <Expander.Header>
                                         <DockPanel>
-                                            <Border DockPanel.Dock="Left" Style="{StaticResource SettingsIconTile}"><TextBlock Text="&#xE756;" Style="{StaticResource SettingsIconGlyph}"/></Border>
+                                            <!-- A terminal, in a tile the size and place of the folder bar's above -->
+                                            <Border DockPanel.Dock="Left" Width="36" Height="36" CornerRadius="10" Margin="0,0,12,0" VerticalAlignment="Center"
+                                                    Background="{DynamicResource Surface.Elevated}">
+                                                <TextBlock Text="&#xE756;" Style="{StaticResource SettingsIconGlyph}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock Text="Command line" Style="{StaticResource SettingsRowTitle}"/>
                                                 <TextBlock x:Name="GameOptionsNote" Style="{StaticResource SettingsRowNote}" TextTrimming="CharacterEllipsis"/>
