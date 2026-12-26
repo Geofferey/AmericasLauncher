@@ -51,6 +51,7 @@ public partial class MainWindow
             : info.Version.Length > 0 ? "Version " + info.Version : "";
         GameDirectInfo.Visibility = GameDirectInfo.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         GameArgsBox.Text = game.Arguments;
+        ShowDirectOptionsNote(game);
         GameDirectLaunchButton.IsEnabled = filesThere;
         ShowDirectArt(info);
         FillDirectLocationBar(game);
@@ -77,6 +78,12 @@ public partial class MainWindow
 
     private void GameArgsBox_LostFocus(object sender, RoutedEventArgs e) => SaveDirectArguments();
 
+    /// <summary>The options header says what the game starts with, so it can stay folded.</summary>
+    private void ShowDirectOptionsNote(GameEntry game) =>
+        GameOptionsNote.Text = game.Arguments.Length > 0
+            ? Localizer.T("Starts with:") + " " + game.Arguments
+            : Localizer.T("Arguments the game's .exe gets when it starts, saved with this game.");
+
     private void SaveDirectArguments()
     {
         if (SelectedGame is not { IsDirect: true } game) return;
@@ -84,6 +91,7 @@ public partial class MainWindow
         if (args == game.Arguments) return;
         game.Arguments = args;
         _configService.Save(_config);
+        ShowDirectOptionsNote(game);
     }
 
     private async void GameDirectLaunch_Click(object sender, RoutedEventArgs e)
