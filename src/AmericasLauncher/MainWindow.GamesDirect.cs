@@ -27,6 +27,15 @@ public partial class MainWindow
 
     private bool IsDirectGameKey(string key) => _directGames.ContainsKey(key);
 
+    /// <summary>
+    /// The game folder of a running game (the running screen's Game folder): a game started directly has its own;
+    /// a runner's game is the one in Settings.
+    /// </summary>
+    private string SessionGameFolder(string key) =>
+        key.StartsWith(DirectKeyPrefix, StringComparison.Ordinal)
+        && _config.Games.FirstOrDefault(g => DirectGameKey(g) == key) is { } game
+            ? game.Folder : _config.GameFolder;
+
     /// <summary>The runner page with the games list, and this game's own banner in place of a runner's card.</summary>
     private void ShowDirectGame(GameEntry game)
     {

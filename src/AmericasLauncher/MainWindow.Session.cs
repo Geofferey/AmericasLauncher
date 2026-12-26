@@ -139,7 +139,7 @@ public partial class MainWindow
         SessionSettingsTile.IsEnabled = hasSettings;
         SessionControlsTile.IsEnabled = key == RunnerIds.Darner;
         SessionRunnerTile.IsEnabled = Directory.Exists(folder);
-        SessionGameTile.IsEnabled = Directory.Exists(_config.GameFolder);
+        SessionGameTile.IsEnabled = Directory.Exists(SessionGameFolder(key));
         SessionSavesTile.IsEnabled = SessionSource(key)?.Saves is { } saves && Directory.Exists(saves);
         SessionBackupTile.IsEnabled = SessionSavesTile.IsEnabled;
         SessionModsTile.IsEnabled = SessionModsFolder(key) is { } mods && Directory.Exists(mods);
@@ -225,7 +225,7 @@ public partial class MainWindow
         Row("Version", version);
         Row("Console", SessionConsole(key));
         Row("Runner folder", folder, isPath: true);
-        Row("Game folder", _config.GameFolder, isPath: true);
+        Row("Game folder", SessionGameFolder(key), isPath: true);
         Row("Saves folder", SessionSource(key)?.Saves, isPath: true);
         if (SessionHistoryPanel.Visibility == Visibility.Visible) BuildSessionHistory();
     }
@@ -407,7 +407,8 @@ public partial class MainWindow
     private void SessionSaves_Click(object sender, RoutedEventArgs e) => OpenSessionFolder(_sessionKey is { } k ? SessionSource(k)?.Saves : null);
     private void SessionMods_Click(object sender, RoutedEventArgs e) => OpenSessionFolder(_sessionKey is { } k ? SessionModsFolder(k) : null);
     private void SessionRunnerFolder_Click(object sender, RoutedEventArgs e) => OpenSessionFolder(_sessionKey is { } k ? SessionRunnerFolder(k) : null);
-    private void SessionGameFolder_Click(object sender, RoutedEventArgs e) => OpenSessionFolder(_config.GameFolder);
+    private void SessionGameFolder_Click(object sender, RoutedEventArgs e) =>
+        OpenSessionFolder(_sessionKey is { } key ? SessionGameFolder(key) : _config.GameFolder);
 
     private void OpenSessionFolder(string? folder)
     {
