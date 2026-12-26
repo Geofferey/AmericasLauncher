@@ -191,8 +191,10 @@ public partial class MainWindow
         var info = GameIdentity.Detect(game.Exe, game.Folder);
         var tile = new Border { Width = 44, Height = 44, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center };
         tile.SetResourceReference(Border.BackgroundProperty, "Surface.Elevated");
-        // The logo the game's manifest names, else the icon inside its exe (most games have no manifest).
-        if (LoadGameImage(info.Logo) is { } logo) tile.Background = new ImageBrush(logo) { Stretch = Stretch.UniformToFill };
+        // The icon the game was given (a shortcut's), else the logo its manifest names, else the icon inside its exe.
+        if (game.IconPath.Length > 0 && LoadFileIcon(game.IconPath, game.IconIndex) is { } chosen)
+            tile.Background = new ImageBrush(chosen) { Stretch = Stretch.Uniform, Viewport = new Rect(0.1, 0.1, 0.8, 0.8) };
+        else if (LoadGameImage(info.Logo) is { } logo) tile.Background = new ImageBrush(logo) { Stretch = Stretch.UniformToFill };
         else if (LoadExeIcon(game.Exe) is { } icon)
             tile.Background = new ImageBrush(icon) { Stretch = Stretch.Uniform, Viewport = new Rect(0.1, 0.1, 0.8, 0.8) };
         else
@@ -286,11 +288,17 @@ public partial class MainWindow
     private static extern bool DestroyIcon(IntPtr icon);
 
     /// <summary>The first icon inside the exe, at up to 256 pixels; null when it has none or cannot be read.</summary>
-    private static BitmapSource? LoadExeIcon(string exe)
+    private static BitmapSource? LoadExeIcon(string exe) => GamePaths.GameExeExists(exe) ? LoadFileIcon(exe, 0) : null;
+
+    /// <summary>
+    /// An icon from an .ico, .exe or .dll, at up to 256 pixels; <paramref name="index"/> as a shortcut gives it (from 0,
+    /// or a resource ID when negative). Null when there is none or it cannot be read.
+    /// </summary>
+    private static BitmapSource? LoadFileIcon(string file, int index)
     {
-        if (!GamePaths.GameExeExists(exe)) return null;
+        if (!File.Exists(file)) return null;
         // 0 = S_OK; 1 (S_FALSE) means the file has no icon. The size's low word is the large icon's.
-        if (SHDefExtractIconW(exe, 0, 0, out var icon, IntPtr.Zero, 256) != 0 || icon == IntPtr.Zero) return null;
+        if (SHDefExtractIconW(file, index, 0, out var icon, IntPtr.Zero, 256) != 0 || icon == IntPtr.Zero) return null;
         try
         {
             var source = System.Windows.Interop.Imaging.CreateBitmapSourceFromHIcon(icon, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
@@ -387,11 +395,24 @@ public partial class MainWindow
     {
         var dlg = new OpenFileDialog
         {
-            Title = Localizer.T("Select the game's .exe"),
-            Filter = Localizer.T("Game executable (*.exe)") + "|*.exe"
+            Title = Localizer.T("Select the game's .exe, or a shortcut to it"),
+            Filter = Localizer.T("Game or shortcut (*.exe, *.lnk)") + "|*.exe;*.lnk",
+            DereferenceLinks = false,   // the shortcut itself: its arguments, start-in folder and icon are the game's
         };
         if (dlg.ShowDialog(this) != true) return;
         var exe = dlg.FileName;
+        ShortcutService.LinkInfo? link = null;
+        if (Path.GetExtension(exe).Equals(".lnk", StringComparison.OrdinalIgnoreCase))
+        {
+            link = ShortcutService.ReadLink(exe);
+            if (link == null || !GamePaths.GameExeExists(link.Target))
+            {
+                LocBox.Show("That shortcut does not start an .exe on this PC. Select the game's .exe, or a shortcut to it.", GamesCaption,
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            exe = link.Target;
+        }
         if (!GamePaths.GameExeExists(exe) || Path.GetDirectoryName(exe) is not { } folder) return;
         if (GamePaths.IsLauncherOrRunner(exe))
         {
@@ -399,16 +420,26 @@ public partial class MainWindow
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
-        if (GamePaths.Is32BitProgram(exe))
-        {
-            LocBox.Show("That .exe is a 32-bit program. The runners start 64-bit games: select the game's own .exe.", GamesCaption,
-                MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
         var info = GameIdentity.Detect(exe, folder);
         var game = new GameEntry { Id = GameEntry.NewId(), Name = info.Name, Folder = folder, Exe = exe };
+        if (link != null)
+        {
+            game.Arguments = link.Arguments;
+            game.WorkingFolder = Directory.Exists(link.WorkingDir) ? link.WorkingDir : "";
+            if (File.Exists(link.IconPath)) (game.IconPath, game.IconIndex) = (link.IconPath, link.IconIndex);
+            // A shortcut's name was given to it: better than an exe's (often a launcher's) own name or its folder's,
+            // though a game's manifest or Steam still names it first.
+            if (info.NameSource is not (GameIdentity.FromGameConfig or GameIdentity.FromAppxManifest or GameIdentity.FromSteam))
+                game.Name = Path.GetFileNameWithoutExtension(dlg.FileName);
+        }
         game.RunnerId = PickGameRunner(game.Name) ?? "";
+        // The runners start 64-bit games only. A game started directly can be any program.
+        if (game.RunnerId.Length > 0 && !game.IsDirect && GamePaths.Is32BitProgram(exe))
+        {
+            LocBox.Show("That .exe is a 32-bit program, and the runners start 64-bit games only. Start it directly, or choose its 64-bit .exe.",
+                GamesCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
+            game.RunnerId = "";
+        }
         _config.Games.Add(game);
         _configService.Save(_config);
         _selectedGameId = game.Id;
@@ -458,6 +489,7 @@ public partial class MainWindow
         var copy = new GameEntry
         {
             Id = GameEntry.NewId(), Name = game.Name, NameSetByPlayer = game.NameSetByPlayer, Folder = game.Folder, Exe = game.Exe,
+            Arguments = game.Arguments, WorkingFolder = game.WorkingFolder, IconPath = game.IconPath, IconIndex = game.IconIndex,
         };
         copy.RunnerId = PickGameRunner(copy.Name) ?? "";
         _config.Games.Insert(_config.Games.IndexOf(game) + 1, copy);

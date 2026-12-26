@@ -35,5 +35,16 @@ public sealed class GameEntry
     /// <summary>The command line a directly started game gets ("" = none).</summary>
     public string Arguments { get; set; } = "";
 
+    /// <summary>The folder a directly started game starts in ("" = the exe's own folder), as a shortcut's Start in.</summary>
+    public string WorkingFolder { get; set; } = "";
+
+    /// <summary>
+    /// The icon the game shows, as a shortcut gives it: a file (.ico, .exe or .dll) and the icon's index in it. "" uses
+    /// the game's own art (its manifest's logo, else its exe's icon). Some games start through an exe of their own whose
+    /// icon is not the game's.
+    /// </summary>
+    public string IconPath { get; set; } = "";
+    public int IconIndex { get; set; }
+
     public static string NewId() => Guid.NewGuid().ToString("N");
 }
