@@ -14,7 +14,7 @@ internal static class GameList
     internal static bool AddConfiguredGame(AppConfig config, Func<string, string, GameInfo>? detect = null)
     {
         if (config.Games.Count > 0 || string.IsNullOrWhiteSpace(config.GameExe)) return false;
-        var info = (detect ?? GameIdentity.Detect)(config.GameExe, config.GameFolder);
+        var info = (detect ?? ((exe, folder) => GameIdentity.Detect(exe, folder)))(config.GameExe, config.GameFolder);
         config.Games.Add(new GameEntry
         {
             Id = GameEntry.NewId(),
