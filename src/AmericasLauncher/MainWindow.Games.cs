@@ -411,7 +411,9 @@ public partial class MainWindow
                     MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            exe = link.Target;
+            // A shortcut can start the game through something else (its launcher, a tool): the game is the exe its
+            // icon or arguments name, and what the shortcut starts becomes its launcher (Services/ShortcutGame.cs).
+            exe = ShortcutGame.RealGame(link) ?? link.Target;
         }
         if (!GamePaths.GameExeExists(exe) || Path.GetDirectoryName(exe) is not { } folder) return;
         if (GamePaths.IsLauncherOrRunner(exe))
@@ -424,13 +426,17 @@ public partial class MainWindow
         var game = new GameEntry { Id = GameEntry.NewId(), Name = info.Name, Folder = folder, Exe = exe };
         if (link != null)
         {
+            var throughLauncher = !string.Equals(exe, link.Target, StringComparison.OrdinalIgnoreCase);
+            if (throughLauncher) game.LauncherExe = link.Target;   // it gets the shortcut's arguments, as the shortcut does
             game.Arguments = link.Arguments;
             game.WorkingFolder = Directory.Exists(link.WorkingDir) ? link.WorkingDir : "";
             if (File.Exists(link.IconPath)) (game.IconPath, game.IconIndex) = (link.IconPath, link.IconIndex);
-            // A shortcut's name was given to it: better than an exe's (often a launcher's) own name or its folder's,
-            // though a game's manifest or Steam still names it first.
-            if (info.NameSource is not (GameIdentity.FromGameConfig or GameIdentity.FromAppxManifest or GameIdentity.FromSteam))
-                game.Name = Path.GetFileNameWithoutExtension(dlg.FileName);
+            // A shortcut's name was given to it: better than a launcher's own name or the folder's. A game's manifest or
+            // Steam still names it first, and so does the game's own exe when the shortcut starts it through a launcher.
+            var named = throughLauncher
+                ? info.NameSource is GameIdentity.FromGameConfig or GameIdentity.FromAppxManifest or GameIdentity.FromSteam or GameIdentity.FromVersionInfo
+                : info.NameSource is GameIdentity.FromGameConfig or GameIdentity.FromAppxManifest or GameIdentity.FromSteam;
+            if (!named) game.Name = Path.GetFileNameWithoutExtension(dlg.FileName);
         }
         game.RunnerId = PickGameRunner(game.Name) ?? "";
         // The runners start 64-bit games only. A game started directly can be any program.
