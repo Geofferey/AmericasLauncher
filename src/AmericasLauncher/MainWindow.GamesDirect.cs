@@ -150,20 +150,34 @@ public partial class MainWindow
             await StopDirectGameAsync(key);
             return;
         }
-        if (BlockedByRunningGame()) return;   // one game at a time, as for the runners
         SaveDirectArguments();
+        StartDirectGame(game, fromShortcut: false);
+    }
+
+    /// <summary>
+    /// Starts a game that starts directly: from its Launch Game, or from a shortcut (--play game:&lt;id&gt;, whose
+    /// close-on-start and exit-on-close then apply, MainWindow.CommandLine.cs). False when it did not start.
+    /// </summary>
+    private bool StartDirectGame(GameEntry game, bool fromShortcut)
+    {
+        var key = DirectGameKey(game);
+        void Problem(string message)
+        {
+            if (fromShortcut) CommandLineProblem(message);
+            else LocBox.Show(message, GamesCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        if (BlockedByRunningGame()) return false;   // one game at a time, as for the runners
         if (!GamePaths.GameExeExists(game.Exe))
         {
-            LocBox.Show($"The files of {game.Name} are not there any more: {game.Exe}", GamesCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            Problem($"The files of {game.Name} are not there any more: {game.Exe}");
+            return false;
         }
         // The game's launcher when it has one (it starts the game), else the game's own exe.
         var start = DirectStartExe(game);
         if (start == null)
         {
-            LocBox.Show($"The launcher of {game.Name} is not there any more: {game.LauncherExe}. Choose it again, or clear it, under Command line.",
-                GamesCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            Problem($"The launcher of {game.Name} is not there any more: {game.LauncherExe}. Choose it again, or clear it, on Launch Games.");
+            return false;
         }
 
         var log = _runnerLogs.Get(key);
@@ -184,18 +198,40 @@ public partial class MainWindow
                 ? $"{game.Name} asks to run as administrator, so it cannot be started from here."
                 : $"{game.Name} could not be started: {ex.Message}";
             log.Write("[!!] " + message);
-            LocBox.Show(message, GamesCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            Problem(message);
+            return false;
         }
-        if (process == null) return;
+        if (process == null) return false;
 
         log.Write($"Started {start}" + (game.Arguments.Length > 0 ? " " + game.Arguments : "") + ".");
         var run = new DirectRun(game, process, start);
         _directGames[key] = run;
         PlayTimeStart(key, game.Name);
-        UpdateDirectGameState(game);
+        if (SelectedGame == game && GameDirectPanel.IsVisible) UpdateDirectGameState(game);
         run.Timer.Tick += (_, _) => WatchDirectGame(key, run);
         run.Timer.Start();
+        if (fromShortcut)
+        {
+            _argGameStarted = true;
+            CommandLineGameRunning();   // --close-on-start
+        }
+        return true;
+    }
+
+    /// <summary>A shortcut made for a game started directly: --play game:&lt;id&gt;.</summary>
+    private void PlayGameFromCommandLine(string key)
+    {
+        if (_config.Games.FirstOrDefault(g => DirectGameKey(g) == key) is not { } game)
+        {
+            CommandLineProblem("This shortcut's game is no longer on Launch Games. Add it again, then make a new shortcut.");
+            return;
+        }
+        if (!game.IsDirect)
+        {
+            CommandLineProblem($"{game.Name} now plays with a runner. Make a new shortcut on Launch Games.");
+            return;
+        }
+        StartDirectGame(game, fromShortcut: true);
     }
 
     /// <summary>The exe that starts the game: its launcher when one is set (null when that is gone), else the game's own.</summary>
@@ -271,6 +307,7 @@ public partial class MainWindow
         run.GameProcess?.Dispose();
         run.Started.Dispose();
         if (SelectedGame == run.Game && GameDirectPanel.IsVisible) UpdateDirectGameState(run.Game);
+        CommandLineGameEnded();   // --exit-on-close, when a shortcut started it
     }
 
     /// <summary>

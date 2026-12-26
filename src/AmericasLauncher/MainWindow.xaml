@@ -1972,6 +1972,9 @@
                                             <Button x:Name="GameDirectLaunchButton" Style="{StaticResource PlayButton}" ContentTemplate="{StaticResource PlayIconContent}"
                                                     Content="Launch Game" Padding="20,10" MinWidth="150" Margin="0,0,10,8"
                                                     FontSize="{StaticResource Type.BodyStrong}" Click="GameDirectLaunch_Click"/>
+                                            <!-- Shortcut, always beside Launch Game: through the launcher or the game alone (MainWindow.GamesShortcut.cs) -->
+                                            <Button Style="{StaticResource DockLinkButton}" Tag="&#xE71B;" Content="Shortcut" Margin="0,0,10,8" VerticalAlignment="Center"
+                                                    ToolTip="Create a Desktop or Start menu shortcut for this game." Click="GameDirectShortcut_Click"/>
                                         </WrapPanel>
                                     </StackPanel>
                                 </Grid>

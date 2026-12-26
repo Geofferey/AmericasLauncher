@@ -15,6 +15,8 @@ namespace AmericasLauncher;
 //                      foxhound, revictory or minixs. Old shortcuts can still use nvidia for Darner.
 //                      CNF shortcuts accept cnf-original, cnf-community (larpcity), cnf-amd (larp-amd)
 //                      and cnf-gimzzy (gimzzy).
+//                      game:<id> starts a game from Launch Games that starts directly (its Shortcut button,
+//                      MainWindow.GamesShortcut.cs).
 //   --console s|x      Choose Series S or Series X for this launch only. Applies to CNF (except Gimzzy),
 //                      LMB, Vodka, Vodka-RDNA and Project-Kovak. The saved console stays unchanged.
 //   --exit-on-close    Close the launcher when the game has exited, so Steam sees the session end (CNF and the
@@ -98,6 +100,8 @@ public partial class MainWindow
         }
         _commandLineLog = _runnerLogs.WriterFor(id);
         _commandLineLog(startMessage);
+        // A game started directly, from its Launch Games shortcut (MainWindow.GamesDirect.cs).
+        if (id.StartsWith(DirectKeyPrefix, StringComparison.OrdinalIgnoreCase)) { PlayGameFromCommandLine(id); return; }
         if (RunnerRegistry.FindBuiltInDefinition(id) == RunnerRegistry.Lmb) { await PlayLmbFromCommandLineAsync(); return; }
 
         if (RunnerRegistry.CnfFromId(id) is { } cnf)
