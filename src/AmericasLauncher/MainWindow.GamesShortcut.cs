@@ -21,7 +21,7 @@ public partial class MainWindow
 {
     private void GameDirectShortcut_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedGame is not { StartsDirectly: true } game) return;
+        if (SelectedGame is not { } game || !StartsDirectly(game)) return;
         SaveDirectArguments();
         var launcher = Environment.ProcessPath;
         var start = DirectStartExe(game);

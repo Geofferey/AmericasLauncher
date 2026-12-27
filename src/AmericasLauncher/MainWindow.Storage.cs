@@ -139,7 +139,8 @@ public partial class MainWindow
     private async Task<bool> ConfirmAndRemoveAsync(RemovalPlan plan, string name)
     {
         bool RunnerBusy() => plan.Request.RunnerId == RunnerIds.Coroq && (_coroqBusy || _coroqRunning)
-            || plan.Request.RunnerId == RunnerIds.ChronoFelon && _chronoBusy;
+            || plan.Request.RunnerId == RunnerIds.ChronoFelon
+                && (_chronoBusy || _directGames.Values.Any(run => UsesChronoFelon(run.Game)));
         if (RunnerBusy() || !StorageIdle()) return false;
         var keep = plan.CanKeepPlayerFiles ? KeepPlayerFiles() : null;
         var confirmed = ConfirmRemoval(RemovalDetail(plan, name), plan.DisplayPaths, keep);
