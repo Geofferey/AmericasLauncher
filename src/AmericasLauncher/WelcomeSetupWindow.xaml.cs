@@ -185,11 +185,11 @@ public partial class WelcomeSetupWindow : Window
         UpdateState();
     }
 
-    // A runner needs the game. It is asked for here: the launcher's own message would offer Settings, behind this window.
+    // A runner needs the game. It is asked for here: the launcher's own message would offer Launch Games, behind this window.
     private bool GameReady()
     {
         if (_owner.GamePathProblem() is not { } problem) return true;
-        // With nothing chosen, the launcher's message would send the player to Settings; ask for the two files instead.
+        // With nothing chosen, the launcher's message would send the player to Launch Games; ask for the two files instead.
         var what = GameChosen ? Localizer.T(problem) : Localizer.T("Select Game folder and exe:").TrimEnd(':', '：', ' ');
         LocBox.Show(this, what + "\n\n" + Localizer.T("You can choose them on the first page of this setup."),
             "Setup your Runner", MessageBoxButton.OK, MessageBoxImage.Information);

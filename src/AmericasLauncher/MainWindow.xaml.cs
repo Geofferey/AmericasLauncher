@@ -244,14 +244,12 @@ public partial class MainWindow : Window
     {
         UpdateMissingPathsBanner();
         UpdateGameSetupIndicators();
-        SettingsNavButton.IsChecked = true;
-        ShowSettingsCategory(GameSetupCard);
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => GameSetupCard.BringIntoView());
+        GamesNavButton.IsChecked = true;   // games are added and paired with a runner there
     }
 
     /// <summary>
     /// A runner install needs the game folder and exe. Without them nothing is installed:
-    /// a styled dialog names what is missing and offers Settings (the status line
+    /// a styled dialog names what is missing and offers Launch Games (the status line
     /// and the red banner say it too, but those are easy to miss from another page).
     /// </summary>
     private bool RequireGamePaths()
@@ -259,8 +257,8 @@ public partial class MainWindow : Window
         if (GamePathProblem() is not { } msg) return true;
         UpdateMissingPathsBanner();
         SetStatus(msg, "Status.Danger");
-        var win = NewDialog("Settings", 500, 210);
-        var open = new Button { Content = "Open Settings", Style = (Style)FindResource("PatriotBlueButton"), Padding = new Thickness(22, 8, 22, 8), IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
+        var win = NewDialog("Launch Games", 500, 210);
+        var open = new Button { Content = "Open Launch Games", Style = (Style)FindResource("PatriotBlueButton"), Padding = new Thickness(22, 8, 22, 8), IsDefault = true, Margin = new Thickness(0, 0, 8, 0) };
         var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
         open.Click += (_, _) => { win.Close(); ShowGameSettings(); };
         cancel.Click += (_, _) => win.Close();
@@ -2628,8 +2626,6 @@ public partial class MainWindow : Window
         UpdatePageRunnerUi();   // puts back the git runners' buttons after a page runner was shown
     }
 
-    private void BrowseFolder_Click(object sender, RoutedEventArgs e) => ChooseGameFolder(this);
-
     internal void ChooseGameFolder(Window dialogOwner)
     {
         var dlg = new OpenFolderDialog { Title = Localizer.T("Select the game folder") };
@@ -2640,13 +2636,11 @@ public partial class MainWindow : Window
         SaveGamePaths(dlg.FolderName, exe);
     }
 
-    private void BrowseExe_Click(object sender, RoutedEventArgs e) => ChooseGameExe(this);
-
     internal void ChooseGameExe(Window dialogOwner)
     {
         var dlg = new OpenFileDialog
         {
-            Title = Localizer.T("Select the game exe (game_scarlett_master.exe)"),
+            Title = Localizer.T("Select the game's .exe"),
             Filter = Localizer.T("Game executable (*.exe)") + "|*.exe"
         };
         if (Directory.Exists(_config.GameFolder)) dlg.InitialDirectory = _config.GameFolder;
@@ -2660,9 +2654,10 @@ public partial class MainWindow : Window
             SetStatus(GamePaths.ChooseGameExe, "Status.Danger");
             return;
         }
-        if (GamePaths.Is32BitProgram(exe))
+        if (GamePaths.IsLauncherOrRunner(exe))
         {
-            LocBox.Show(GamePaths.NotThe64BitGame, "AmericasLauncher", MessageBoxButton.OK, MessageBoxImage.Warning);
+            LocBox.Show("That .exe is the launcher or a runner, not a game. Select the game's own .exe.", "AmericasLauncher",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
             return;   // the earlier choice stays
         }
 

@@ -268,7 +268,7 @@ public partial class MainWindow
         if (QuickPlayImage == null) return;
         string hint;
         if (!GameSetupDone)
-            hint = "Choose the Game Folder and the Game Executable in Settings. The game picture will show here once Quick Play is set up.";
+            hint = "Add your game on Launch Games. Its picture will show here once Quick Play is set up.";
         else if (!setupDone)
             hint = "The game picture will show here after the Quick Play setup.";
         else if (bmp != null)
