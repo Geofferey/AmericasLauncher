@@ -52,14 +52,19 @@ internal static class GamePaths
         return !Path.IsPathRooted(relative) && relative != ".." && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// Whether a game is set and its files are there. It does not judge which game or which architecture: a runner that
+    /// needs a specific game (the GTA-style runners need the 64-bit Scarlett exe) says so itself. The game comes from
+    /// the Launch Games entry the player paired with the runner, not a shared setting.
+    /// </summary>
     internal static string? Problem(string folder, string exe)
     {
         if (string.IsNullOrWhiteSpace(folder) && string.IsNullOrWhiteSpace(exe))
-            return "Game Folder and Game Exe are not selected. Please select them in Settings.";
+            return "No game is set. Add a game on Launch Games and choose the runner that plays it.";
         if (string.IsNullOrWhiteSpace(folder) || !Path.IsPathFullyQualified(folder) || !Directory.Exists(folder))
-            return "In Settings, select the folder containing your game files.";
-        if (!GameExeExists(exe) || !InsideGameFolder(folder, exe)) return ChooseGameExe;
-        if (IsLauncherOrRunner(exe)) return RunnerAsGame;
-        return Is32BitProgram(exe) ? NotThe64BitGame : null;
+            return "The game's folder is not there any more. Add the game again on Launch Games.";
+        if (!GameExeExists(exe) || !InsideGameFolder(folder, exe))
+            return "The game's .exe is not there any more. Add the game again on Launch Games.";
+        return null;
     }
 }

@@ -374,18 +374,15 @@ public partial class MainWindow
     /// Makes the game the one the runners start (Game Folder and Game Executable). A different Game Folder also
     /// changes where some runners are installed, so that is asked first.
     /// </summary>
+    /// <summary>
+    /// Hands this entry's game to the runner that plays it: the runner is pointed at the entry's folder and exe. The game
+    /// belongs to its Launch Games entry, so nothing is asked. A runner that cannot play the game says so itself.
+    /// </summary>
     private bool UseGameForRunners(GameEntry game)
     {
         var sameFolder = string.Equals(Path.TrimEndingDirectorySeparator(_config.GameFolder), Path.TrimEndingDirectorySeparator(game.Folder),
             StringComparison.OrdinalIgnoreCase);
-        if (sameFolder && GamePaths.SameExecutableSelection(game.Exe, _config.GameExe)) return true;
-        if (!sameFolder && !string.IsNullOrWhiteSpace(_config.GameFolder))
-        {
-            var answer = LocBox.Show($"Play {game.Name}? Its folder becomes the Game Folder, which also changes where some runners are installed.\n\n{game.Folder}",
-                GamesCaption, MessageBoxButton.OKCancel, MessageBoxImage.Question);
-            if (answer != MessageBoxResult.OK) return false;
-        }
-        SaveGamePaths(game.Folder, game.Exe);
+        if (!sameFolder || !GamePaths.SameExecutableSelection(game.Exe, _config.GameExe)) SaveGamePaths(game.Folder, game.Exe);
         return true;
     }
 
@@ -439,12 +436,12 @@ public partial class MainWindow
             if (!named) game.Name = Path.GetFileNameWithoutExtension(dlg.FileName);
         }
         game.RunnerId = PickGameRunner(game.Name) ?? "";
-        // The runners start 64-bit games only. A game started directly can be any program.
+        // The runners play the 64-bit game only. A 32-bit program is set to start directly instead of being turned away.
         if (game.RunnerId.Length > 0 && !game.IsDirect && GamePaths.Is32BitProgram(exe))
         {
-            LocBox.Show("That .exe is a 32-bit program, and the runners start 64-bit games only. Start it directly, or choose its 64-bit .exe.",
-                GamesCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
-            game.RunnerId = "";
+            game.RunnerId = GameEntry.DirectRunnerId;
+            LocBox.Show($"{game.Name} is a 32-bit program, which the runners do not play, so it is set to start directly. You can change its runner under Actions.",
+                GamesCaption, MessageBoxButton.OK, MessageBoxImage.Information);
         }
         _config.Games.Add(game);
         _configService.Save(_config);
