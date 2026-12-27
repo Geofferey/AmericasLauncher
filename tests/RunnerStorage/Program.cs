@@ -6,6 +6,7 @@ await StorageChecks.SourceAndRelease();
 await StorageChecks.BuildRemoval();
 await StorageChecks.VodkaCache();
 await StorageChecks.CoroqRemoval();
+await StorageChecks.ChronoFelonRemoval();
 await StorageChecks.ContinuedRemoval();
 StorageChecks.LegacyOwnership();
 StorageChecks.AdoptOriginalCnf();

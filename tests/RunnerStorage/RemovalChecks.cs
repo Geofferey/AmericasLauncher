@@ -108,6 +108,27 @@ internal static partial class StorageChecks
             && !f.Storage.CanRemoveBuild(configured), "retained Coroq data cannot be uninstalled again");
     }
 
+    internal static async Task ChronoFelonRemoval()
+    {
+        using var f = new StorageFixture();
+        var request = new StorageRequest(RunnerIds.ChronoFelon, StorageTarget.Installation);
+        var root = f.At("local", "AmericasLauncher", "chrono-felon");
+        Check(!f.Storage.CanRemoveFromCard(request), "ChronoFelon has nothing to uninstall before a download");
+        var older = f.Put(Path.Combine(root, "v1", ChronoFelonService.Exe));
+        var exe = f.Put(Path.Combine(root, "v2", ChronoFelonService.Exe));
+        var sibling = f.Put(f.At("local", "AmericasLauncher", "settings.json"));
+        f.Config.ChronoFelonTag = "v2";
+        var plan = f.Plan(request.RunnerId, request.Target);
+        Check(plan.Folder == root && !plan.CanKeepPlayerFiles && f.Storage.CanRemoveFromCard(request),
+            "ChronoFelon card offers its downloads alone");
+        f.Config.PlayerRunnerFolders.Add(root);
+        Check((await f.Storage.RemoveAsync(plan, RemovalMode.RemoveAll)).Reason == StorageBlockReason.PlayerCopy
+            && File.Exists(exe) && f.Config.ChronoFelonTag == "v2", "ChronoFelon rechecks player ownership");
+        f.Config.PlayerRunnerFolders.Clear();
+        Check((await f.Storage.RemoveAsync(plan, RemovalMode.RemoveAll)).Allowed && !File.Exists(exe) && !File.Exists(older)
+            && File.Exists(sibling) && f.Config.ChronoFelonTag == "", "ChronoFelon uninstall removes every release and forgets its tag");
+    }
+
     internal static async Task ContinuedRemoval()
     {
         var profile = new RunnerProfile { Id = RunnerIds.VodkaContinued, IsNew = false };

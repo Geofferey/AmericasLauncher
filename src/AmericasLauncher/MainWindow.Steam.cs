@@ -188,6 +188,7 @@ public partial class MainWindow
         var list = new List<SteamRunnerChoice> { new(Card: null) };
         foreach (var card in _runnerRegistry.SteamCards(_config.AddedCustomRunners))
         {
+            if (card.Definition.Id == RunnerIds.ChronoFelon) continue;   // it plays a game from Launch Games, not by itself
             if (installedOnly ? !CardInstalled(card) : !SameId(card.RunnerId, _config.SteamRunnerId)) continue;
             list.Add(new(card));
         }

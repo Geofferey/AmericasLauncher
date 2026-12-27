@@ -57,6 +57,7 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
     }
 
     internal string CoroqRoot => LocalInstallation(CoroqService.Dir);
+    internal string ChronoFelonRoot => LocalInstallation(ChronoFelonService.Root);
     internal string ContinuedRoot => LocalInstallation(RunnerService.VodkaContinuedRoot);
 
     // Only scan for partial installations or retained player files if the usual EXE is absent.
@@ -243,6 +244,8 @@ internal sealed class RunnerStorageResolver(AppConfig config, string? dataHome =
                     : Folder(RunnerService.ReleaseDir(profile), canKeepPlayerFiles: true, linked: linked);
             case StorageTarget.Installation when id == RunnerIds.Coroq:
                 return Folder(CoroqRoot, canKeepPlayerFiles: true);
+            case StorageTarget.Installation when id == RunnerIds.ChronoFelon:
+                return Folder(ChronoFelonRoot, canKeepPlayerFiles: false);
             case StorageTarget.Installation when cnf.HasValue:
                 return Folder(CnfFolder(cnf.Value), canKeepPlayerFiles: true);
             case StorageTarget.Installation when id == RunnerIds.FoxHound:

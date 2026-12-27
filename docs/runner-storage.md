@@ -14,6 +14,7 @@ A button identifies an operation on a resource. Re-resolve the resource after co
 | Vodka | Release, legacy source, separate data root and cache. Move release with rollback. | Mods follow the release. Data and cache can be redirected. Keep user files in release by default. |
 | Vodka Continued | One release folder with data, mods and a separately removable cache | Count the release once. No source cleanup. Keep player files by default. |
 | Coroq | Dedicated installation with a single Storage row and card uninstall | Keep player files by default. Both Coroq and Continued exclude retained player files alone from repeat uninstall. |
+| ChronoFelon | Downloaded releases, removed from the card | Holds no player files, so no retention checkbox. Games on Launch Games keep their entry and date. No Storage row. |
 | Vodka-RDNA, legacy Kovak | Source with external data | As for legacy Vodka source, no retention checkbox for the source directory. |
 | MiniXS | Move managed directory or disconnect a linked copy | No card uninstall. Reject nonempty move targets. |
 | Bogdy, LMB | Dedicated packages | No generic package removal. Cool Start may clean a legacy Bogdy source directory. |
