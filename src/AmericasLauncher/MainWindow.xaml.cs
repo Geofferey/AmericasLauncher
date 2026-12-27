@@ -1930,14 +1930,6 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>Game opens its download page in the browser; it never becomes a page, so it stays unchecked.</summary>
-    private void DownloadGameNav_Click(object sender, RoutedEventArgs e)
-    {
-        DownloadGameNavButton.IsChecked = false;
-        try { AmericasLauncher.Services.ExternalLink.Open("https://gtahub.st/a/ddls"); }
-        catch (Exception ex) { LocBox.Show(ex.Message, "Game", MessageBoxButton.OK, MessageBoxImage.Error); }
-    }
-
     private void Quit_Click(object sender, RoutedEventArgs e)
     {
         if (_guardedGame != null || _autoSaveBusy) { Close(); return; }

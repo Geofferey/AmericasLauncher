@@ -539,7 +539,7 @@ public partial class MainWindow
     private RadioButton[] SidebarNavItems() =>
     [
         HomeNavButton, GamesNavButton, LaunchGameNavButton, OtherRunnersNavButton, DarnerNavButton,
-        SaveNavButton, ModsNavButton, RuntimeNavButton, DownloadGameNavButton,
+        SaveNavButton, ModsNavButton, RuntimeNavButton,
         ReleaseNotesNavButton, PortStatusNavButton, SettingsNavButton
     ];
 

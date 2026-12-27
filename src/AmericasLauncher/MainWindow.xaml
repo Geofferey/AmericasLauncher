@@ -609,17 +609,6 @@
                                 </Border>
                             </DockPanel>
                         </RadioButton>
-                        <!-- Opens the download page in the browser (no page, so it is not in the Nav group) -->
-                        <RadioButton x:Name="DownloadGameNavButton" Click="DownloadGameNav_Click"
-                                     Style="{StaticResource NavRadioStyle}" HorizontalContentAlignment="Stretch">
-                            <DockPanel>
-                                <TextBlock Style="{StaticResource NavIcon}" Margin="0" HorizontalAlignment="Left" Text="&#xE896;"/>
-                                <TextBlock Text="Game" Margin="12,0,0,0" VerticalAlignment="Center"/>
-                                <Border Tag="new:game" Background="Transparent" CornerRadius="4" Padding="6,1" Margin="8,0,10,0" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <TextBlock Text="New" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="{DynamicResource Badge.InfoText}"/>
-                                </Border>
-                            </DockPanel>
-                        </RadioButton>
                     </StackPanel>
 
                     <StackPanel Grid.Row="3" VerticalAlignment="Bottom" Margin="0,0,0,12">
