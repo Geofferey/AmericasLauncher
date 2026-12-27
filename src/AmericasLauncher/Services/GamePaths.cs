@@ -6,8 +6,7 @@ namespace AmericasLauncher.Services;
 
 internal static class GamePaths
 {
-    internal const string ChooseGameExe = "In Settings, select the game's .exe file inside the Game Folder.";
-    internal const string NotThe64BitGame = "That .exe is a 32-bit program, not the game. In Settings, select game_scarlett_master.exe inside the Game Folder.";
+    internal const string ChooseGameExe = "Select the game's own .exe inside its folder.";
 
     internal static bool GameExeExists(string? exe) =>
         !string.IsNullOrWhiteSpace(exe) && Path.IsPathFullyQualified(exe)
@@ -24,9 +23,6 @@ internal static class GamePaths
     /// <summary>The exe is the launcher or a runner: a player picked it as the game.</summary>
     internal static bool IsLauncherOrRunner(string exe) =>
         NotTheGame.Contains(Path.GetFileName(exe), StringComparer.OrdinalIgnoreCase);
-
-    internal const string RunnerAsGame =
-        "Game Exe is the launcher or a runner, not the game. In Settings, select the game's own .exe (usually game_scarlett_master.exe).";
 
     // The game is a 64-bit image and the runners load nothing else (Vodka: "expected PE32+, found Pe32"), so a
     // 32-bit installer or tool is the wrong file. Only a header that clearly says so is refused.

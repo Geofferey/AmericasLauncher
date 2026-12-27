@@ -1077,7 +1077,7 @@ public partial class MainWindow
         }
         if (string.IsNullOrWhiteSpace(_config.GameFolder) || !Directory.Exists(_config.GameFolder))
         {
-            CnfShowBigWarning("Set the Game Folder in Settings first. configure.cmd asks for it as its first question.");
+            CnfShowBigWarning("Add your game on Launch Games with this runner first. configure.cmd asks for its folder as its first question.");
             return false;
         }
 

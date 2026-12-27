@@ -201,7 +201,7 @@ public partial class LmbPanel : UserControl
         var folder = (_gameFolder() ?? "").Trim();
         if (folder.Length == 0 || !Directory.Exists(folder))
         {
-            Say("Set the game folder in Settings, then install again so Launch Game can find the game.");
+            Say("Add your game on Launch Games with this runner, then install again so Launch Game can find it.");
             return;
         }
         LmbToml.WriteGameDir(folder);

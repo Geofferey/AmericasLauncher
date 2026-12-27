@@ -241,7 +241,7 @@ public partial class MainWindow
         var gameExe = ResolveCoroqGameExe();
         if (gameExe == null)
         {
-            LocBox.Show("Set your Game Folder / Game Executable in Settings first.", BuiltInRunners.Coroq.Title,
+            LocBox.Show("Add your game on Launch Games with this runner first.", BuiltInRunners.Coroq.Title,
                 MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }

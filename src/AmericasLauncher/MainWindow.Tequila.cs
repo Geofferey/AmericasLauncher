@@ -216,7 +216,7 @@ public partial class MainWindow
         var gameFolder = _config?.GameFolder ?? "";
         if (string.IsNullOrWhiteSpace(gameFolder))
         {
-            TequilaLog("Set the Game Folder in Settings first.");
+            TequilaLog("Add your game on Launch Games with this runner first.");
             return;
         }
         if (!BeginSharedPlay(BuiltInRunners.Tequila)) return;

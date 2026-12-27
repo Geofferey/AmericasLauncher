@@ -54,8 +54,8 @@ public sealed class RunDiagnosis(string? gameExe)
         return _sign switch
         {
             Sign.UnknownGameExe => new("The runner does not recognise this game file",
-                "In Settings, set Game Exe to game_scarlett_master.exe from your own game dump. A patched or modded " +
-                "exe, a different game version, or the launcher's own exe will not work. If it is the right file, " +
+                "This runner plays one specific game. On Launch Games, pair it with that game's own .exe. A patched or modded " +
+                "exe, a different game version, or a launcher's exe will not work. If it is the right file, " +
                 "update the runner's source and build it again."),
             Sign.NoHostCopy => new("The game ran on the wrong graphics card or out of video memory",
                 "In Windows Graphics settings, set the runner's exe to High performance. Use Series S, and close " +
