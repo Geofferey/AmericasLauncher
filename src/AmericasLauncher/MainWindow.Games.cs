@@ -48,7 +48,7 @@ public partial class MainWindow
             return;
         }
         FillGameRunnerBox(game, installedOnly: false);
-        if (game.StartsDirectly)
+        if (StartsDirectly(game))
         {
             ShowDirectGame(game);   // the game's own exe, directly or through ChronoFelon (MainWindow.GamesDirect.cs)
             return;
@@ -122,7 +122,7 @@ public partial class MainWindow
             OpenGamesPage();
             return;
         }
-        if (game.StartsDirectly)
+        if (StartsDirectly(game))
         {
             LocBox.Show($"{game.Name} starts without a runner. Quick Play on Home plays a game with its runner, so it cannot be the favourite.",
                 GamesCaption, MessageBoxButton.OK, MessageBoxImage.Information);
@@ -440,7 +440,7 @@ public partial class MainWindow
         }
         game.RunnerId = PickGameRunner(game.Name) ?? "";
         // The runners play the 64-bit game only. A 32-bit program is set to start directly instead of being turned away.
-        if (game.RunnerId.Length > 0 && !game.StartsDirectly && GamePaths.Is32BitProgram(exe))
+        if (game.RunnerId.Length > 0 && !StartsDirectly(game) && GamePaths.Is32BitProgram(exe))
         {
             game.RunnerId = GameEntry.DirectRunnerId;
             LocBox.Show($"{game.Name} is a 32-bit program, which the runners do not play, so it is set to start directly. You can change its runner under Actions.",

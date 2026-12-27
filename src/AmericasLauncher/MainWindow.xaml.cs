@@ -2713,6 +2713,8 @@ public partial class MainWindow : Window
 
         if (SelectedProfile is not { } profile) return;
         if (DedicatedActionsFor(profile) != null) { InvokePageRunnerPrimaryAction(profile); return; }
+        // ChronoFelon in a Custom Runner starts a game with its date, from Launch Games.
+        if (IsChronoFelonRunner(profile.Id) && RunnerInstalled(profile)) { OpenChronoFelonGames(profile.Id); return; }
         if (BlockedByRunningGame()) return;
         var log = _runnerLogs.WriterFor(profile.Id);
         FlushLaunchOptionsSave();
