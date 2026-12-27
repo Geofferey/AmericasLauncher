@@ -162,6 +162,14 @@ try
     Check(!GameList.AddConfiguredGame(config) && config.Games.Single() == entry && entry.Name == "My Racer",
         "a list with a game is left alone");
 
+    // The welcome setup: nothing is added while it is still to do, so a restart cannot add the game without its runner.
+    // When it ends, the game is the first entry, with the runner chosen there.
+    var fresh = new AppConfig { GameFolder = Path.GetDirectoryName(gdk)!, GameExe = gdk, WelcomeSetupDone = false };
+    Check(!GameList.AddConfiguredGame(fresh) && fresh.Games.Count == 0, "no entry before the welcome setup ends");
+    fresh.WelcomeSetupDone = true;
+    Check(GameList.AddConfiguredGame(fresh, "vodka") && fresh.Games.Single() is { RunnerId: "vodka", Name: "Sample Racer Deluxe" } first
+        && first.Exe == gdk && first.Folder == fresh.GameFolder, "the welcome setup's game and runner are the first entry");
+
     // 8. No exe set: nothing is added.
     Check(!GameList.AddConfiguredGame(new AppConfig { GameFolder = root }), "no exe, no entry");
 

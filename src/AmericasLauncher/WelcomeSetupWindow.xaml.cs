@@ -146,23 +146,28 @@ public partial class WelcomeSetupWindow : Window
 
     private void Next_Click(object sender, RoutedEventArgs e)
     {
-        if (_page == PageCount - 1) Finish();
+        if (_page == PageCount - 1) Finish(_config.OneClickRunnerId);
         else ShowPage(_page + 1);
     }
 
-    private void Finish()
+    /// <summary>The game chosen here becomes the first one on Launch Games, with the runner chosen here ("" = none yet).</summary>
+    private void Finish(string runnerId)
     {
         _finished = true;
         _config.WelcomeSetupDone = true;
+        GameList.AddConfiguredGame(_config, runnerId);
         _owner.SaveSetupProgress();
         DialogResult = true;
     }
 
-    /// <summary>Ends the setup and then runs <paramref name="next"/> in the launcher, where its page and log can be used.</summary>
-    internal void FinishAndContinue(Action next)
+    /// <summary>
+    /// Ends the setup and then runs <paramref name="next"/> in the launcher, where its page and log can be used. The
+    /// runner is not saved for Quick Play until that is done, so it is named here.
+    /// </summary>
+    internal void FinishAndContinue(string runnerId, Action next)
     {
         AfterClose = next;
-        Finish();
+        Finish(runnerId);
     }
 
     private void Language_Changed(object sender, SelectionChangedEventArgs e)

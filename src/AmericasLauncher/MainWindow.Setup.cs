@@ -401,7 +401,7 @@ public partial class MainWindow
         {
             // CNF installs on its own page and asks its questions in that page's log, which the welcome setup would
             // cover and block: the welcome setup ends first.
-            if (owner is WelcomeSetupWindow welcome) welcome.FinishAndContinue(() => StartCnfQuickSetup(cnf));
+            if (owner is WelcomeSetupWindow welcome) welcome.FinishAndContinue(card.RunnerId, () => StartCnfQuickSetup(cnf));
             else StartCnfQuickSetup(cnf);
             return;
         }
