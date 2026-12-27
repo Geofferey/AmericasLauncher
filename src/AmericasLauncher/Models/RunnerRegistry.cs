@@ -274,7 +274,7 @@ internal sealed class RunnerRegistry
         AddDefault(new RunnerProfile
         {
             Id = RunnerIds.ReVictory, Author = "  by ReTerryDavis",
-            Notes = "Install downloads victory.exe into your Game Folder (set in Settings). Launch Game starts it; Stop Game ends it."
+            Notes = "Install downloads victory.exe into your game's folder. Launch Game starts it; Stop Game ends it."
         });
         AddDefault(new RunnerProfile
         {

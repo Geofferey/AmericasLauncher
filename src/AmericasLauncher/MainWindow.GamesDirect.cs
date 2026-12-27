@@ -29,7 +29,7 @@ public partial class MainWindow
 
     /// <summary>
     /// The game folder of a running game (the running screen's Game folder): a game started directly has its own;
-    /// a runner's game is the one in Settings.
+    /// a runner's game is the one Launch Games handed to the runners.
     /// </summary>
     private string SessionGameFolder(string key) =>
         key.StartsWith(DirectKeyPrefix, StringComparison.Ordinal)

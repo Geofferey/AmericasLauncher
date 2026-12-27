@@ -147,13 +147,13 @@ public partial class MainWindow
         win.ShowDialog();
     }
 
-    /// <summary>Downloads victory.exe into the Game Folder (set in Settings).</summary>
+    /// <summary>Downloads victory.exe into the folder of the runners' game (Launch Games).</summary>
     private async Task ReVIctoryInstallAsync(string? releaseTag, string? downloadUrl)
     {
         if (_reviBusy || _reviRunning) return;
         if (string.IsNullOrWhiteSpace(_config.GameFolder) || !Directory.Exists(_config.GameFolder))
         {
-            LocBox.Show("Set the Game Folder in Settings first. victory.exe is downloaded into it.", BuiltInRunners.ReVictory.Title, MessageBoxButton.OK, MessageBoxImage.Information);
+            LocBox.Show("Add your game on Launch Games with this runner first. victory.exe is downloaded into its folder.", BuiltInRunners.ReVictory.Title, MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
