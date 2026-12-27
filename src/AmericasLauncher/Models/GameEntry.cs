@@ -41,6 +41,33 @@ public sealed class GameEntry
     /// <summary>ChronoFelon: keep the clock at <see cref="RunAsDate"/> (true) or let it run on from there (false).</summary>
     public bool RunAsDateFixed { get; set; }
 
+    /// <summary>
+    /// ChronoFelon: the date is counted from the moment the game starts instead of being <see cref="RunAsDate"/>:
+    /// <see cref="RunAsDateOffset"/> (negative = before now) of <see cref="RunAsDateUnit"/>.
+    /// </summary>
+    public bool RunAsDateRelative { get; set; }
+    public int RunAsDateOffset { get; set; } = -1;
+
+    /// <summary>One of ChronoFelonService.Units.</summary>
+    public string RunAsDateUnit { get; set; } = "years";
+
+    /// <summary>ChronoFelon: the game sees the real date again after this many seconds (0 = never).</summary>
+    public int RunAsDateReturnAfter { get; set; }
+
+    /// <summary>ChronoFelon: the date is set once the game's window is up, instead of before the game runs.</summary>
+    public bool RunAsDateLate { get; set; }
+
+    /// <summary>ChronoFelon: the game starts as administrator. Windows asks each time.</summary>
+    public bool RunAsAdmin { get; set; }
+
+    /// <summary>Gives this game the ChronoFelon settings of another.</summary>
+    public void CopyDateSettings(GameEntry from)
+    {
+        (RunAsDate, RunAsDateFixed) = (from.RunAsDate, from.RunAsDateFixed);
+        (RunAsDateRelative, RunAsDateOffset, RunAsDateUnit) = (from.RunAsDateRelative, from.RunAsDateOffset, from.RunAsDateUnit);
+        (RunAsDateReturnAfter, RunAsDateLate, RunAsAdmin) = (from.RunAsDateReturnAfter, from.RunAsDateLate, from.RunAsAdmin);
+    }
+
     /// <summary>The command line a directly started game gets ("" = none).</summary>
     public string Arguments { get; set; } = "";
 

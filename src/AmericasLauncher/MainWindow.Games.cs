@@ -505,6 +505,7 @@ public partial class MainWindow
             Arguments = game.Arguments, WorkingFolder = game.WorkingFolder, IconPath = game.IconPath, IconIndex = game.IconIndex,
             LauncherExe = game.LauncherExe,
         };
+        copy.CopyDateSettings(game);
         copy.RunnerId = PickGameRunner(copy.Name) ?? "";
         _config.Games.Insert(_config.Games.IndexOf(game) + 1, copy);
         _configService.Save(_config);
