@@ -8,7 +8,7 @@ using System.Text.RegularExpressions;
 namespace AmericasLauncher.Services;
 
 /// <summary>
-/// Chrono Felon (github.com/Geofferey/ChronoFelon): starts a game with its clock set to another date, the way RunAsDate
+/// ChronoFelon (github.com/Geofferey/ChronoFelon): starts a game with its clock set to another date, the way RunAsDate
 /// does, for a game on Launch Games that a date lets run. Its release ships clockblocker.exe and clockblocker-x86.exe
 /// with their DLLs; AmericasLauncher downloads them, checks each against SHA256SUMS.txt, and starts the game through
 /// clockblocker.exe (MainWindow.GamesDirect.cs). Nothing is written in the game's folder.
@@ -77,7 +77,7 @@ public static class ChronoFelonService
             }
             if (Files.All(assets.ContainsKey)) return new Release(tag, assets, sums);
         }
-        throw new InvalidOperationException("No Chrono Felon release with clockblocker.exe and its files was found.");
+        throw new InvalidOperationException("No ChronoFelon release with clockblocker.exe and its files was found.");
     }
 
     /// <summary>

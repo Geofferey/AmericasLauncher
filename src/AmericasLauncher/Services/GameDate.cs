@@ -4,8 +4,8 @@ using System.Globalization;
 namespace AmericasLauncher.Services;
 
 /// <summary>
-/// The date a game is set to for Chrono Felon: local time, YYYY-MM-DDTHH:MM:SS (a space works for the T; the time is
-/// optional). The same shape clockblocker.exe reads (Chrono Felon's crates/shared); checked here before it is passed on.
+/// The date a game is set to for ChronoFelon: local time, YYYY-MM-DDTHH:MM:SS (a space works for the T; the time is
+/// optional). The same shape clockblocker.exe reads (ChronoFelon's crates/shared); checked here before it is passed on.
 /// </summary>
 public static class GameDate
 {

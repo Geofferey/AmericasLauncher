@@ -64,6 +64,8 @@ internal sealed class RunnerRegistry
         new(RunnerIds.Darner, RunnerPage.LaunchGame, [DedicatedRelease],
             launcherOptions: new(CanCloseOnStart: false, CanCloseOnExit: false),
             existingInstallation: new(Folder, "darner.exe", AllowEmptyFolder: true)),
+        new(RunnerIds.ChronoFelon, RunnerPage.LaunchGame, [DedicatedRelease],
+            launcherOptions: new(CanCloseOnStart: false, CanCloseOnExit: false)),
 
         new(RunnerIds.Sandbar, RunnerPage.OtherRunners, [GitSource],
             launcherOptions: new(CanCloseOnStart: true, CanCloseOnExit: true),
@@ -277,6 +279,11 @@ internal sealed class RunnerRegistry
         {
             Id = RunnerIds.Coroq, Author = "  by InternalEXE", IsNew = true, GitUrl = "https://git.gtahub.st/InternalEXE/coroq",
             Notes = "Installs Coroq-windows-x64.zip into %LOCALAPPDATA%\\coroq. Launch Game starts native\\coroq-engine.exe directly with your Game Executable from Settings."
+        });
+        AddDefault(new RunnerProfile
+        {
+            Id = RunnerIds.ChronoFelon, Author = "  by Geofferey", IsNew = true, GitUrl = "https://github.com/Geofferey/ChronoFelon",
+            Notes = "Starts any game with its clock set to another date, for a game that stopped working after one. Choose it as a game's runner on Launch Games and set the date there."
         });
         AddDefault(new RunnerProfile
         {

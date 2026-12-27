@@ -1983,7 +1983,7 @@
                             </Border>
                             <!-- The game's own launch options, folded under one header like Settings > Launch Options. Each option is a
                                  field in the panel below, saved with the game (MainWindow.GamesDirect.cs). -->
-                            <!-- Run as date (Chrono Felon): the game sees another date (MainWindow.GamesDirect.cs, Services/ChronoFelonService.cs) -->
+                            <!-- Run as date (ChronoFelon): the game sees another date (MainWindow.GamesDirect.cs, Services/ChronoFelonService.cs) -->
                             <Border x:Name="GameDateCard" Grid.Row="3" Visibility="Collapsed" Style="{StaticResource SubPageCard}" Padding="16,14" Margin="0,12,0,0">
                                 <StackPanel>
                                     <DockPanel>
@@ -1996,7 +1996,7 @@
                                                        FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </DockPanel>
-                                    <!-- Shown once Chrono Felon is downloaded -->
+                                    <!-- Shown once ChronoFelon is downloaded -->
                                     <StackPanel x:Name="GameDateReady" Margin="0,12,0,0" Visibility="Collapsed">
                                         <TextBlock Text="DATE (YYYY-MM-DD, TIME OPTIONAL)" Style="{StaticResource FieldLabel}"/>
                                         <DockPanel>
@@ -2011,8 +2011,8 @@
                                     <!-- Shown until it is downloaded -->
                                     <StackPanel x:Name="GameDateInstall" Margin="0,12,0,0" Visibility="Collapsed">
                                         <TextBlock x:Name="GameDateInstallText" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" Margin="0,0,0,10"
-                                                   Text="Chrono Felon is a small separate download that sets the game's clock. Get it once, then set the date."/>
-                                        <Button x:Name="GameDateInstallButton" Style="{StaticResource DockButton}" Tag="&#xE896;" Content="Install Chrono Felon"
+                                                   Text="ChronoFelon is a small separate download that sets the game's clock. Get it once, then set the date."/>
+                                        <Button x:Name="GameDateInstallButton" Style="{StaticResource DockButton}" Tag="&#xE896;" Content="Install ChronoFelon"
                                                 HorizontalAlignment="Left" Click="GameChronoInstall_Click"/>
                                     </StackPanel>
                                 </StackPanel>

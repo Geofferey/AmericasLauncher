@@ -90,12 +90,12 @@ public partial class MainWindow
             : Localizer.T("Arguments the game's .exe gets when it starts, saved with this game.");
     }
 
-    /// <summary>The Run as date card: shown only for Chrono Felon, with the date, or an Install button when it is not downloaded.</summary>
+    /// <summary>The Run as date card: shown only for ChronoFelon, with the date, or an Install button when it is not downloaded.</summary>
     private void ShowRunAsDate(GameEntry game)
     {
         GameDateCard.Visibility = game.IsChronoFelon ? Visibility.Visible : Visibility.Collapsed;
         if (!game.IsChronoFelon) return;
-        var installed = ChronoFelonService.InstalledExe(_config.ChronoFelonTag) != null;
+        var installed = ChronoFelonInstalled;
         GameDateReady.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
         GameDateInstall.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
         GameDateBox.Text = game.RunAsDate;
@@ -137,39 +137,13 @@ public partial class MainWindow
 
     private async void GameChronoInstall_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedGame is not { IsChronoFelon: true } game) return;
-        var button = (System.Windows.Controls.Button)sender;
-        button.IsEnabled = false;
-        GameDateInstallText.Text = Localizer.T("Downloading Chrono Felon...");
-        var log = _runnerLogs.Get(DirectGameKey(game));
-        try
-        {
-            var release = await ChronoFelonService.FetchLatestAsync();
-            if (release.SumsUrl == null)
-            {
-                var answer = LocBox.Show("This Chrono Felon release has no SHA-256 list, so the download cannot be checked. Download it anyway?",
-                    GamesCaption, MessageBoxButton.OKCancel, MessageBoxImage.Warning);
-                if (answer != MessageBoxResult.OK) { ResetChronoInstall(button); return; }
-            }
-            await ChronoFelonService.PrepareAsync(release, allowUnverified: true);
-            _config.ChronoFelonTag = release.Tag;
-            _configService.Save(_config);
-            log.Write($"Chrono Felon {release.Tag} downloaded.");
-        }
-        catch (Exception ex)
-        {
-            log.Write("[!!] Chrono Felon download: " + ex.Message);
-            LocBox.Show(ex.Message, GamesCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
-            ResetChronoInstall(button);
-            return;
-        }
-        if (SelectedGame == game) ShowRunAsDate(game);
-    }
-
-    private static void ResetChronoInstall(System.Windows.Controls.Button button)
-    {
-        button.IsEnabled = true;
-        button.Content = Localizer.T("Install Chrono Felon");
+        GameDateInstallButton.IsEnabled = false;
+        GameDateInstallText.Text = Localizer.T("Downloading ChronoFelon...");
+        var installed = await ChronoFelonInstallAsync();   // the same install as its card on Runners
+        GameDateInstallButton.IsEnabled = true;
+        GameDateInstallText.Text = installed || _chronoStatus.Length == 0
+            ? Localizer.T("ChronoFelon is a small separate download that sets the game's clock. Get it once, then set the date.") : _chronoStatus;
+        if (SelectedGame is { } game && GameDirectPanel.IsVisible) ShowRunAsDate(game);
     }
 
     private void ShowDirectLauncher(GameEntry game)
@@ -262,11 +236,11 @@ public partial class MainWindow
             Problem($"The launcher of {game.Name} is not there any more: {game.LauncherExe}. Choose it again, or clear it, on Launch Games.");
             return false;
         }
-        // Chrono Felon starts the game through clockblocker.exe, which sets its clock to the chosen date.
+        // ChronoFelon starts the game through clockblocker.exe, which sets its clock to the chosen date.
         var (start, arguments) = ChronoFelonStart(game, inner, game.Arguments);
         if (start == null)
         {
-            Problem(arguments);   // why Chrono Felon cannot start it
+            Problem(arguments);   // why ChronoFelon cannot start it
             return false;
         }
 
@@ -329,14 +303,14 @@ public partial class MainWindow
         game.LauncherExe.Length == 0 ? game.Exe : GamePaths.GameExeExists(game.LauncherExe) ? game.LauncherExe : null;
 
     /// <summary>
-    /// What actually starts a game started directly: for Chrono Felon, clockblocker.exe wrapping the inner start with
+    /// What actually starts a game started directly: for ChronoFelon, clockblocker.exe wrapping the inner start with
     /// the date; otherwise the inner start as it is. On failure the exe is null and the string is the reason.
     /// </summary>
     private (string? Exe, string Args) ChronoFelonStart(GameEntry game, string inner, string innerArgs)
     {
         if (!game.IsChronoFelon) return (inner, innerArgs);
         if (ChronoFelonService.InstalledExe(_config.ChronoFelonTag) is not { } clockblocker)
-            return (null, $"Chrono Felon is not installed yet. Install it on {game.Name}'s page, then Launch Game.");
+            return (null, $"ChronoFelon is not installed yet. Install it on {game.Name}'s page, then Launch Game.");
         if (Services.GameDate.Parse(game.RunAsDate) == null)
             return (null, $"Set the date for {game.Name} under Run as date first.");
         var args = $"--date {game.RunAsDate}" + (game.RunAsDateFixed ? " --fixed" : "") + $" -- \"{inner}\"" + (innerArgs.Length > 0 ? " " + innerArgs : "");

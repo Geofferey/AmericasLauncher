@@ -2170,6 +2170,7 @@ public partial class MainWindow : Window
         if (IsDarnerProfile(profile)) { DarnerDeleteExe_Click(sender, e); return; }
         if (IsReVIctory(profile)) { ReVIctoryDeleteExe_Click(sender, e); return; }
         if (IsCoroq(profile)) { await DeleteCoroqFolderAsync(); return; }
+        if (profile.Definition.Id == RunnerIds.ChronoFelon) { await DeleteChronoFelonAsync(); return; }
         if (!IsFoxHound(profile) || !FoxHoundInstalled) return;
         var folder = FoxHoundRoot;
         bool StillOwned() => FoxHoundInstalled && folder == FoxHoundRoot && !IsPlayerRunnerPath(folder);

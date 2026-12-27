@@ -29,8 +29,8 @@ public sealed class GameEntry
     /// <summary>A game started directly: its own exe, with <see cref="Arguments"/>, no runner.</summary>
     public const string DirectRunnerId = "direct";
 
-    /// <summary>A game started directly, through Chrono Felon, so it sees <see cref="RunAsDate"/> instead of today.</summary>
-    public const string ChronoFelonRunnerId = "chronofelon";
+    /// <summary>A game started directly, through ChronoFelon, so it sees <see cref="RunAsDate"/> instead of today.</summary>
+    public const string ChronoFelonRunnerId = RunnerIds.ChronoFelon;
 
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsDirect => RunnerId == DirectRunnerId;
@@ -38,14 +38,14 @@ public sealed class GameEntry
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsChronoFelon => RunnerId == ChronoFelonRunnerId;
 
-    /// <summary>The game starts by itself (directly or through Chrono Felon), not through a runner.</summary>
+    /// <summary>The game starts by itself (directly or through ChronoFelon), not through a runner.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool StartsDirectly => IsDirect || IsChronoFelon;
 
-    /// <summary>Chrono Felon: the date the game sees, local time (YYYY-MM-DDTHH:MM:SS). "" until set.</summary>
+    /// <summary>ChronoFelon: the date the game sees, local time (YYYY-MM-DDTHH:MM:SS). "" until set.</summary>
     public string RunAsDate { get; set; } = "";
 
-    /// <summary>Chrono Felon: keep the clock at <see cref="RunAsDate"/> (true) or let it run on from there (false).</summary>
+    /// <summary>ChronoFelon: keep the clock at <see cref="RunAsDate"/> (true) or let it run on from there (false).</summary>
     public bool RunAsDateFixed { get; set; }
 
     /// <summary>The command line a directly started game gets ("" = none).</summary>
