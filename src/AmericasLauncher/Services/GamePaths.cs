@@ -50,7 +50,7 @@ internal static class GamePaths
 
     /// <summary>
     /// Whether a game is set and its files are there. It does not judge which game or which architecture: a runner that
-    /// needs a specific game (the GTA-style runners need the 64-bit Scarlett exe) says so itself. The game comes from
+    /// needs a specific game (some play one title only) says so itself. The game comes from
     /// the Launch Games entry the player paired with the runner, not a shared setting.
     /// </summary>
     internal static string? Problem(string folder, string exe)
