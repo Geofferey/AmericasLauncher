@@ -18,14 +18,10 @@ public partial class MainWindow
 
     private bool NoGameChosen => string.IsNullOrWhiteSpace(_config.GameFolder) && string.IsNullOrWhiteSpace(_config.GameExe);
 
-    private async void FindGame_Click(object sender, RoutedEventArgs e) => await FindGameAsync(askedByPlayer: true);
-
     private async Task FindGameAsync(bool askedByPlayer)
     {
         if (_findingGame) return;
         _findingGame = true;
-        FindGameButton.IsEnabled = false;
-        FindGameNote.Text = Localizer.T("Searching your drives…");
         using var closing = new CancellationTokenSource();
         void Stop(object? s, EventArgs e) => closing.Cancel();
         Closed += Stop;
@@ -42,12 +38,13 @@ public partial class MainWindow
                 return;
             }
             var exe = found.Count == 1 ? found[0] : ChooseGameCopy(found);
+
             _config.GameSearchDone = true;
             _configService.Save(_config);
             if (exe == null || Path.GetDirectoryName(exe) is not { } folder) return;
             SaveGamePaths(folder, exe);
             if (found.Count == 1)
-                LocBox.Show(Localizer.T("Your game was found and selected:") + "\n\n" + exe + "\n\n" + Localizer.T("You can change it in Settings."),
+                LocBox.Show(Localizer.T("Your game was found and selected:") + "\n\n" + exe + "\n\n" + Localizer.T("You can change it on Launch Games."),
                     "AmericasLauncher", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (OperationCanceledException) { }
@@ -55,8 +52,6 @@ public partial class MainWindow
         {
             Closed -= Stop;
             _findingGame = false;
-            FindGameButton.IsEnabled = true;
-            FindGameNote.Text = "";
         }
     }
 

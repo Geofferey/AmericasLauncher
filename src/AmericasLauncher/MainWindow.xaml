@@ -4442,42 +4442,17 @@
                                         </ToggleButton>
                                     </StackPanel>
                                 </Border>
-                                <!-- The game: where it is, path first and the picker beside it -->
-                                <Border x:Name="GameSetupCard" Style="{StaticResource FolderListCard}" Margin="0,0,0,12">
-                                    <StackPanel>
-                                        <Border Style="{StaticResource SettingsGroupRow}" BorderThickness="0">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" MinWidth="220"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0"><Border Style="{StaticResource SettingsIconTile}" VerticalAlignment="Center"><TextBlock Text="&#xE8B7;" Style="{StaticResource SettingsIconGlyph}"/></Border><TextBlock Text="Game Folder" Style="{StaticResource SettingsRowTitle}" VerticalAlignment="Center"/></StackPanel>
-                                                <controls:PathChip Grid.Column="1" x:Name="GameFolderBox" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                                <Button Grid.Column="2" Style="{StaticResource CompactSecondaryButton}" MinWidth="176" Margin="10,0,0,0" Content="Select Game Folder" ContentTemplate="{StaticResource FolderIconContent}" Click="BrowseFolder_Click"/>
-                                            </Grid>
-                                        </Border>
-                                        <Border Style="{StaticResource SettingsSection}" BorderThickness="0,1,0,0">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" MinWidth="220"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0"><Border Style="{StaticResource SettingsIconTile}" VerticalAlignment="Center"><TextBlock Text="&#xE756;" Style="{StaticResource SettingsIconGlyph}"/></Border><TextBlock Text="Game Executable" Style="{StaticResource SettingsRowTitle}" VerticalAlignment="Center"/></StackPanel>
-                                                <controls:PathChip Grid.Column="1" x:Name="GameExeBox" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                                <Button Grid.Column="2" Style="{StaticResource CompactSecondaryButton}" MinWidth="176" Margin="10,0,0,0" Content="Select Game Exe" ContentTemplate="{StaticResource FolderIconContent}" Click="BrowseExe_Click"/>
-                                            </Grid>
-                                        </Border>
-                                        <Border Style="{StaticResource SettingsSection}" BorderThickness="0,1,0,0">
-                                            <DockPanel>
-                                                <Button x:Name="FindGameButton" DockPanel.Dock="Right" Style="{StaticResource CompactSecondaryButton}" MinWidth="176" Margin="10,0,0,0" Content="Find my game" Click="FindGame_Click"/>
-                                                <TextBlock x:Name="FindGameNote" VerticalAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource Text.Muted}"/>
-                                            </DockPanel>
-                                        </Border>
-                                        <TextBlock x:Name="GamePathHint" Visibility="Collapsed" TextWrapping="Wrap"
-                                                   Margin="16,0,16,12" Foreground="{DynamicResource Status.DangerStrong}"/>
-                                    </StackPanel>
+                                <!-- The game lives on Launch Games now: each game is paired there with the runner that plays it. -->
+                                <Border x:Name="GameSetupCard" Style="{StaticResource FolderListCard}" Padding="20,16" Margin="0,0,0,12">
+                                    <DockPanel>
+                                        <Border DockPanel.Dock="Left" Style="{StaticResource SettingsIconTile}" VerticalAlignment="Center"><TextBlock Text="&#xE7FC;" Style="{StaticResource SettingsIconGlyph}"/></Border>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource CompactSecondaryButton}" MinWidth="176" Margin="10,0,0,0" Content="Open Launch Games" Click="OpenLaunchGames_Click"/>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="Your games" Style="{StaticResource SettingsRowTitle}"/>
+                                            <TextBlock Text="Add a game on Launch Games and choose the runner that plays it. The runners share the game you pick there."
+                                                       Style="{StaticResource SettingsRowNote}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </DockPanel>
                                 </Border>
 
                                 <!-- Launch options in one collapsible card -->
