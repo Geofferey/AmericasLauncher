@@ -88,7 +88,7 @@ public partial class MainWindow
     private static string? ChronoFelonProblem(GameEntry game, string clockblocker) =>
         ChronoFelonService.DateSeen(game, DateTime.Now) == null ? $"Set the date for {game.Name} in its Game Settings first."
         : ChronoFelonService.NeedsNewerThanFirst(game) && !ChronoFelonService.IsNewerThanFirst(clockblocker)
-            ? $"The ChronoFelon you have is too old for the settings of {game.Name}. Update it on Runners. An older one only sets a fixed date."
+            ? $"The ChronoFelon you have is too old for the settings of {game.Name}. Update it on its card. An older one only sets a fixed date."
         : null;
 
     private static string ChronoFelonError(string errors, int exitCode)
@@ -130,7 +130,7 @@ public partial class MainWindow
         }
         if (!ChronoFelonService.IsNewerThanFirst(clockblocker))
         {
-            Problem("The ChronoFelon you have is too old to attach to a running game. Update it on Runners.");
+            Problem("The ChronoFelon you have is too old to attach to a running game. Update it on its card.");
             return;
         }
         if (FindRunningExe(game.Exe) is not var (found, pid))
