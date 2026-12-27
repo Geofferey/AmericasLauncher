@@ -27,7 +27,7 @@ public partial class MainWindow
     /// <summary>Whether the Direct3D Agility SDK is there (MiniXS cannot start without it). Set by RefreshMiniXsPageAsync.</summary>
     private bool _mxReady;
 
-    /// <summary>The game exe is the Game Executable of Settings: MiniXS plays that one.</summary>
+    /// <summary>The game Launch Games handed to the runners: MiniXS plays that one.</summary>
     private string MiniXsGameExe => _config?.GameExe ?? "";
 
     /// <summary>Refreshes MiniXS's state (installed, runtime, game exe) and the Launch card that shows it.</summary>
@@ -40,7 +40,7 @@ public partial class MainWindow
         bool hasGame = File.Exists(MiniXsGameExe);
         if (!installed) MiniXsStatusText.Text = "Not installed. Click Install.";
         else if (!ready) MiniXsStatusText.Text = $"Installed: {state.Tag ?? "unknown"}. Download the Direct3D Agility SDK in Runtime first, Play stays off until then.";
-        else if (!hasGame) MiniXsStatusText.Text = $"Installed: {state.Tag ?? "unknown"}. Set the Game Executable in Settings.";
+        else if (!hasGame) MiniXsStatusText.Text = $"Installed: {state.Tag ?? "unknown"}. Add your game on Launch Games with this runner.";
         else MiniXsStatusText.Text = $"Installed: {state.Tag ?? "unknown"} ({(state.Channel == "stable" ? "Stable" : "Selected version")})";
         if (_mxCheckNote != null) MiniXsStatusText.Text = _mxCheckNote;
 

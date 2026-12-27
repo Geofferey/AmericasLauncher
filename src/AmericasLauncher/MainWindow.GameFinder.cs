@@ -76,7 +76,7 @@ public partial class MainWindow
         var cancel = new Button { Content = Localizer.T("Cancel"), Style = (Style)FindResource("SecondaryButton"), MinWidth = 96, IsCancel = true };
         win.Content = DialogLayout(new UIElement[]
         {
-            Txt("The game is in more than one folder. Choose the one to play; you can change it in Settings.", 13, "Text.Secondary"),
+            Txt("The game is in more than one folder. Choose the one to play; you can change it on Launch Games.", 13, "Text.Secondary"),
             new ScrollViewer { Content = list, MaxHeight = 300, VerticalScrollBarVisibility = ScrollBarVisibility.Auto }
         }, cancel);
         win.ShowDialog();

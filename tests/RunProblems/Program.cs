@@ -50,7 +50,7 @@ try
 
     var runner = Path.Combine(root.FullName, "vodka.exe");
     File.WriteAllText(runner, "inert");
-    if (GamePaths.Problem(root.FullName, runner) != GamePaths.RunnerAsGame || GamePaths.Problem(root.FullName, exe) != null)
+    if (!GamePaths.IsLauncherOrRunner(runner) || GamePaths.IsLauncherOrRunner(exe) || GamePaths.Problem(root.FullName, exe) != null)
         throw new Exception("A runner must not be accepted as the game.");
 
     Console.WriteLine("Run problem checks passed.");
