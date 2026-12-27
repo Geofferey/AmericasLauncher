@@ -1824,7 +1824,6 @@ gimzzy ||| gimzzy
 https://buymeacoffee.com/americaslauncher ||| https://buymeacoffee.com/americaslauncher
 https://git.gtahub.st/recklessfish/CNF-Larp/ ||| https://git.gtahub.st/recklessfish/CNF-Larp/
 minixs ||| minixs
-new:game ||| new:game
 new:gimzzy ||| new:gimzzy
 new:larp ||| new:larp
 new:launch ||| new:launch
