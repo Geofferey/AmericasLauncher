@@ -8,8 +8,8 @@ namespace AmericasLauncher.Services;
 /// The game behind a shortcut. Some shortcuts start a program that is not the game: a launcher of the game's own
 /// (Launcher.exe) or a tool that wraps it (RunAsDate.exe). The shortcut still tells which exe the game is:
 /// <list type="bullet">
-/// <item>its icon is taken from the game's exe ("…\RDR2.exe,0");</item>
-/// <item>its arguments name the game's exe ("… \"…\GTAIV.exe\"").</item>
+/// <item>its icon is taken from the game's exe ("…\game.exe,0");</item>
+/// <item>its arguments name the game's exe ("… \"…\game.exe\"").</item>
 /// </list>
 /// An exe counts only when it exists, is not the target, and sits in the target's folder or the shortcut's Start in
 /// folder (or below), so a system icon such as shell32.dll is never taken for the game.
