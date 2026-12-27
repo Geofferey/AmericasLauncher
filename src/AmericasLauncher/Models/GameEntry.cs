@@ -35,13 +35,6 @@ public sealed class GameEntry
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsDirect => RunnerId == DirectRunnerId;
 
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool IsChronoFelon => RunnerId == ChronoFelonRunnerId;
-
-    /// <summary>The game starts by itself (directly or through ChronoFelon), not through a runner.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool StartsDirectly => IsDirect || IsChronoFelon;
-
     /// <summary>ChronoFelon: the date the game sees, local time (YYYY-MM-DDTHH:MM:SS). "" until set.</summary>
     public string RunAsDate { get; set; } = "";
 

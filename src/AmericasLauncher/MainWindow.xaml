@@ -1920,7 +1920,6 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <Border x:Name="GameDirectBanner" CornerRadius="16" MinHeight="{StaticResource Banner.Height}" Background="{DynamicResource Surface.CoverBanner}">
@@ -1943,13 +1942,21 @@
                                                        VerticalAlignment="Bottom" Margin="10,0,0,7"/>
                                         </WrapPanel>
                                         <TextBlock x:Name="GameDirectInfo" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                        <!-- ChronoFelon: the date the game will see (MainWindow.ChronoFelonSettings.cs) -->
+                                        <TextBlock x:Name="GameDateStatus" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed"/>
                                         <WrapPanel Margin="0,12,0,0">
+                                            <!-- In Launch Game's place until ChronoFelon is downloaded -->
+                                            <Button x:Name="GameChronoInstallButton" Style="{StaticResource PatriotRedButton}" Content="Install ChronoFelon" Padding="20,10" MinWidth="150" Margin="0,0,10,8"
+                                                    FontSize="{StaticResource Type.BodyStrong}" Visibility="Collapsed" Click="GameChronoInstall_Click"/>
                                             <Button x:Name="GameDirectLaunchButton" Style="{StaticResource PlayButton}" ContentTemplate="{StaticResource PlayIconContent}"
                                                     Content="Launch Game" Padding="20,10" MinWidth="150" Margin="0,0,10,8"
                                                     FontSize="{StaticResource Type.BodyStrong}" Click="GameDirectLaunch_Click"/>
                                             <!-- Shortcut, always beside Launch Game: through the launcher or the game alone (MainWindow.GamesShortcut.cs) -->
                                             <Button Style="{StaticResource DockLinkButton}" Tag="&#xE71B;" Content="Shortcut" Margin="0,0,10,8" VerticalAlignment="Center"
                                                     ToolTip="Create a Desktop or Start menu shortcut for this game." Click="GameDirectShortcut_Click"/>
+                                            <!-- ChronoFelon's settings for this game: its date -->
+                                            <Button x:Name="GameChronoSettingsButton" Style="{StaticResource DockButton}" Tag="&#xE713;" Content="Game Settings" Margin="0,0,10,8" VerticalAlignment="Center"
+                                                    ToolTip="The date this game sees." Visibility="Collapsed" Click="GameChronoSettings_Click"/>
                                         </WrapPanel>
                                     </StackPanel>
                                 </Grid>
@@ -1983,41 +1990,7 @@
                             </Border>
                             <!-- The game's own launch options, folded under one header like Settings > Launch Options. Each option is a
                                  field in the panel below, saved with the game (MainWindow.GamesDirect.cs). -->
-                            <!-- Run as date (ChronoFelon): the game sees another date (MainWindow.GamesDirect.cs, Services/ChronoFelonService.cs) -->
-                            <Border x:Name="GameDateCard" Grid.Row="3" Visibility="Collapsed" Style="{StaticResource SubPageCard}" Padding="16,14" Margin="0,12,0,0">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <Border Width="36" Height="36" CornerRadius="10" Margin="0,0,12,0" VerticalAlignment="Center" Background="{DynamicResource Surface.Elevated}">
-                                            <TextBlock Text="&#xE823;" Style="{StaticResource SettingsIconGlyph}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="Run as date" FontSize="{StaticResource Type.BodyStrong}" FontWeight="SemiBold" Foreground="{DynamicResource Text.Heading}"/>
-                                            <TextBlock Text="The game sees this date instead of today, so a game that stopped after a date runs. Nothing else on the PC changes."
-                                                       FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                        </StackPanel>
-                                    </DockPanel>
-                                    <!-- Shown once ChronoFelon is downloaded -->
-                                    <StackPanel x:Name="GameDateReady" Margin="0,12,0,0" Visibility="Collapsed">
-                                        <TextBlock Text="DATE (YYYY-MM-DD, TIME OPTIONAL)" Style="{StaticResource FieldLabel}"/>
-                                        <DockPanel>
-                                            <CheckBox x:Name="GameDateFixed" DockPanel.Dock="Right" Content="Keep the clock here" VerticalAlignment="Center" Margin="12,0,0,0"
-                                                      Foreground="{DynamicResource Text.Body}" FontSize="13" Click="GameDateFixed_Click"
-                                                      ToolTip="On: the clock stays at this date. Off: it runs on from this date, as a clock does."/>
-                                            <TextBox x:Name="GameDateBox" Style="{StaticResource ModernTextBox}" FlowDirection="LeftToRight" FontFamily="Consolas"
-                                                     AutomationProperties.Name="Date" ToolTip="Local time: 2019-01-01, or 2019-01-01T08:00:00" LostFocus="GameDateBox_LostFocus"/>
-                                        </DockPanel>
-                                        <TextBlock x:Name="GameDateStatus" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" Margin="0,8,0,0"/>
-                                    </StackPanel>
-                                    <!-- Shown until it is downloaded -->
-                                    <StackPanel x:Name="GameDateInstall" Margin="0,12,0,0" Visibility="Collapsed">
-                                        <TextBlock x:Name="GameDateInstallText" FontSize="{StaticResource Type.Small}" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" Margin="0,0,0,10"
-                                                   Text="ChronoFelon is a small separate download that sets the game's clock. Get it once, then set the date."/>
-                                        <Button x:Name="GameDateInstallButton" Style="{StaticResource DockButton}" Tag="&#xE896;" Content="Install ChronoFelon"
-                                                HorizontalAlignment="Left" Click="GameChronoInstall_Click"/>
-                                    </StackPanel>
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Row="4" Style="{StaticResource SubPageCard}" Padding="16,14" Margin="0,12,0,0" VerticalAlignment="Top">
+                            <Border Grid.Row="3" Style="{StaticResource SubPageCard}" Padding="16,14" Margin="0,12,0,0" VerticalAlignment="Top">
                                 <Expander x:Name="GameOptionsExpander" Style="{StaticResource CardExpanderStyle}" IsExpanded="False">
                                     <Expander.Header>
                                         <DockPanel>

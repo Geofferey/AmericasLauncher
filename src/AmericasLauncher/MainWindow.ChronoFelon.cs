@@ -30,8 +30,8 @@ public partial class MainWindow
             : installed ? "Installed. On Launch Games, choose ChronoFelon as a game's runner and set its date." : "Not installed. Click Install.",
         Install: () => _ = ChronoFelonInstallAsync(),
         CheckForUpdatesAsync: CheckChronoFelonAsync,
-        Play: (_, _) => OpenChronoFelonGames(),
-        OpenSettings: _ => OpenChronoFelonGames(),
+        Play: (_, _) => OpenChronoFelonGames(RunnerIds.ChronoFelon),
+        OpenSettings: _ => OpenChronoFelonGames(RunnerIds.ChronoFelon),
         ReleasesUrl: ChronoFelonService.RepoUrl + "/releases")
     {
         PlayLabel = "▶  Launch Games",
@@ -40,20 +40,38 @@ public partial class MainWindow
     };
 
     /// <summary>Its games are on Launch Games: the first one it plays is shown there, when there is one.</summary>
-    private void OpenChronoFelonGames()
+    private void OpenChronoFelonGames(string runnerId)
     {
-        if (SelectedGame is not { IsChronoFelon: true } && _config.Games.FirstOrDefault(g => g.IsChronoFelon) is { } game)
-            _selectedGameId = game.Id;
+        if (SelectedGame is not { } selected || !SameId(selected.RunnerId, runnerId))
+            _selectedGameId = _config.Games.FirstOrDefault(g => SameId(g.RunnerId, runnerId))?.Id ?? _selectedGameId;
         GamesNavButton.IsChecked = true;
     }
 
-    /// <summary>Downloads the newest release. From its card and from the Run as date card of a game. False when it was not installed.</summary>
+    /// <summary>The built-in ChronoFelon, or a Custom Runner built from its repository.</summary>
+    private bool IsChronoFelonRunner(string runnerId) =>
+        SameId(runnerId, RunnerIds.ChronoFelon)
+        || _runnerRegistry.FindProfile(runnerId) is { } profile && ChronoFelonService.IsCustomChronoFelon(profile);
+
+    private bool UsesChronoFelon(GameEntry game) => IsChronoFelonRunner(game.RunnerId);
+
+    /// <summary>The game's own exe starts (by itself or through ChronoFelon), instead of a runner that plays its files.</summary>
+    private bool StartsDirectly(GameEntry game) => game.IsDirect || UsesChronoFelon(game);
+
+    /// <summary>The clockblocker.exe of the game's own ChronoFelon, or null while that is not installed or built.</summary>
+    private string? ChronoFelonExe(GameEntry game)
+    {
+        if (SameId(game.RunnerId, RunnerIds.ChronoFelon)) return ChronoFelonService.InstalledExe(_config.ChronoFelonTag);
+        return _runnerRegistry.FindProfile(game.RunnerId) is { } profile && _runners.IsInstalled(profile) ? RunnerService.ExePath(profile) : null;
+    }
+
+    /// <summary>Downloads the newest release. From its card and from the page of a game that uses it. False when it was not installed.</summary>
     private async Task<bool> ChronoFelonInstallAsync()
     {
         if (_chronoBusy) return false;
         _chronoBusy = true;
         _chronoStatus = "Downloading ChronoFelon...";
         UpdatePageRunnerUi();
+        RefreshChronoFelonGame();
         try
         {
             var release = await ChronoFelonService.FetchLatestAsync();
@@ -84,6 +102,7 @@ public partial class MainWindow
         {
             _chronoBusy = false;
             UpdatePageRunnerUi();
+            RefreshChronoFelonGame();
         }
     }
 

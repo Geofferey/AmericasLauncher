@@ -221,7 +221,8 @@ public sealed class RunnerService
         Directory.Delete(path, recursive: true);
     }
 
-    public bool IsInstalled(RunnerProfile p) => File.Exists(ExePath(p));
+    public bool IsInstalled(RunnerProfile p) =>
+        File.Exists(ExePath(p)) && (!ChronoFelonService.IsCustomChronoFelon(p) || ChronoFelonService.IsComplete(ExePath(p)));
 
     // ---- Installed from a GitHub release (Vodka and Custom Runners) ----------------------------------------------------------
 
@@ -1220,15 +1221,17 @@ public sealed class RunnerService
         // Windows 10: a runner built before the launcher added the Agility SDK exports is built
         // again, though its source did not change (AgilityService).
         // A release installed for this runner does not count here: only the exe built from source does.
-        bool Built() => File.Exists(SourceExePath(profile));
-        var missingWindows10Support = AgilityService.Needed && Built() && !AgilityService.HasExports(SourceExePath(profile));
+        // ChronoFelon in a Custom Runner is no Direct3D program, and needs both architectures' files.
+        var isChronoFelon = ChronoFelonService.IsCustomChronoFelon(profile);
+        bool Built() => File.Exists(SourceExePath(profile)) && (!isChronoFelon || ChronoFelonService.IsComplete(SourceExePath(profile)));
+        var missingWindows10Support = AgilityService.Needed && !isChronoFelon && Built() && !AgilityService.HasExports(SourceExePath(profile));
         if (Built() && !missingWindows10Support &&
             config.InstalledVersions.TryGetValue(profile.Id, out var built) &&
             string.Equals(built, after, StringComparison.OrdinalIgnoreCase))
         {
             log($"Already built from this source ({after}).");
             // (A failed download is said in the log; the launch tries again.)
-            await AgilityService.EnsureRuntimeAsync(SourceExePath(profile), log, ct);
+            if (!isChronoFelon) await AgilityService.EnsureRuntimeAsync(SourceExePath(profile), log, ct);
             // Check the shader pack even when Cargo can be skipped. This repairs a missing pack
             // or completes a build that stopped before the shaders were installed.
             if (!await InstallBuildShadersAsync(profile, alreadyBuilt: true, log, ct)) return false;
@@ -1241,7 +1244,7 @@ public sealed class RunnerService
         // 2) Build
         log($"=== Building {after} from the local source (this can take several minutes) ===");
         var buildStart = DateTime.UtcNow;
-        var buildEnv = await AgilityService.BuildEnvironmentAsync(log, dir, ct);
+        var buildEnv = isChronoFelon ? null : await AgilityService.BuildEnvironmentAsync(log, dir, ct);
         var vcvars = vodkaTools != null ? vodkaTools.Vcvars : await DependencyService.FindVcvars64Async(ct) ?? FindVcvars64();
         var manualEnv = DependencyService.FindMsvcEnvironment(vcvars, vodkaTools?.DirectoryPath);
         var needsMsvc = profile.Dependencies.Any(d => d.Check == "vsbuildtools");
@@ -1271,7 +1274,8 @@ public sealed class RunnerService
             if (dxc != null) dxcLine = $"set \"DXC={dxc}\"";
         }
         string? bogdyOutput = null;
-        foreach (var (command, useV3) in VodkaBuild.Steps(profile))
+        foreach (var (command, useV3) in isChronoFelon
+                     ? ChronoFelonService.BuildCommands.Select(step => (Command: step, UseV3: false)) : VodkaBuild.Steps(profile))
         {
             log($"> {command}");
             // Run through a script file instead of one long "cmd /c" line: no quoting surprises with "(x86)" paths,
@@ -1344,6 +1348,20 @@ public sealed class RunnerService
             File.WriteAllText(ExeMarkerPath(profile), relative);
             log($"[ok] Found the built exe: {relative}.");
         }
+        else if (isChronoFelon)
+        {
+            try
+            {
+                var gathered = ChronoFelonService.GatherBuild(dir);
+                File.WriteAllText(ExeMarkerPath(profile), gathered);
+                log($"[ok] Built for 64-bit and 32-bit games: {gathered}.");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                log("[!!] Could not put ChronoFelon's files together. Close any game it runs, then build again. " + ex.Message);
+                return false;
+            }
+        }
         else if (!Built())
         {
             // The build may have made the exe under another name (larp.exe, a custom name): use the new one.
@@ -1363,7 +1381,7 @@ public sealed class RunnerService
         // Use the detected exe directory for RDNA so get-runtimes.ps1 writes beside the new build.
         if (!await InstallBuildShadersAsync(profile, alreadyBuilt: false, log, ct)) return false;
 
-        if (AgilityService.Needed)
+        if (AgilityService.Needed && !isChronoFelon)
         {
             if (AgilityService.HasExports(SourceExePath(profile)))
                 await AgilityService.EnsureRuntimeAsync(SourceExePath(profile), log, ct);

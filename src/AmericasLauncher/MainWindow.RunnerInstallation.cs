@@ -190,7 +190,7 @@ public partial class MainWindow
     private async Task BuildFromCardAsync(RunnerProfile profile)
     {
         if (SelectedProfile != profile || RunnerOperationInProgress) return;
-        if (!RequireGamePaths()) return;
+        if (!IsChronoFelonRunner(profile.Id) && !RequireGamePaths()) return;   // ChronoFelon builds without a game
         if (RunnerService.LinkedExe(profile) != null) return;
         if (profile.UsesSourceChannels)
         {

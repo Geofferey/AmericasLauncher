@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using AmericasLauncher.Models;
 
 namespace AmericasLauncher.Services;
 
@@ -46,6 +47,54 @@ public static class ChronoFelonService
         if (string.IsNullOrWhiteSpace(tag)) return null;
         var exe = Path.Combine(Root, Sanitize(tag), Exe);
         return File.Exists(exe) ? exe : null;
+    }
+
+    // ---- Built from source, in a Custom Runner ----------------------------------------------------------------------
+
+    /// <summary>
+    /// A Custom Runner that is ChronoFelon: its repository is ChronoFelon or a fork of that name, or the player linked
+    /// their own clockblocker.exe. Its games then get a date, as with the ChronoFelon the launcher downloads.
+    /// </summary>
+    public static bool IsCustomChronoFelon(RunnerProfile profile)
+    {
+        if (!profile.IsCustom) return false;
+        if (RunnerService.LinkedExe(profile) is { } linked) return IsExe(linked);
+        return VodkaSource.RepoPath(profile.GitUrl)?.Split('/')[1].Equals("ChronoFelon", StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    private static bool IsExe(string path) => Path.GetFileName(path).Equals(Exe, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// True when the exe has every file it needs next to it. A plain cargo build has not: it makes one architecture, and
+    /// leaves the DLL under its Cargo name.
+    /// </summary>
+    public static bool IsComplete(string exe) =>
+        IsExe(exe) && Path.GetDirectoryName(exe) is { } dir && Files.All(f => File.Exists(Path.Combine(dir, f)));
+
+    private const string X64 = "x86_64-pc-windows-msvc", X86 = "i686-pc-windows-msvc";
+
+    /// <summary>Both architectures, as ChronoFelon's build.ps1: a 32-bit game needs the 32-bit files.</summary>
+    public static readonly string[] BuildCommands =
+    [
+        $"rustup toolchain install stable-{X64} --profile minimal --target {X86}",
+        $"cargo +stable-{X64} build --release --locked --workspace --target {X64}",
+        $"cargo +stable-{X64} build --release --locked --workspace --target {X86}",
+    ];
+
+    /// <summary>
+    /// Puts what <see cref="BuildCommands"/> made in the source's dist folder under the names a release has. Returns the
+    /// exe's path relative to the source folder. Throws an IOException when a file is missing or in use.
+    /// </summary>
+    public static string GatherBuild(string source)
+    {
+        Directory.CreateDirectory(Path.Combine(source, "dist"));
+        foreach (var (target, built, name) in new[]
+                 {
+                     (X64, "clockblocker.exe", "clockblocker.exe"), (X64, "clockblocker_hook.dll", "clockblocker_x64.dll"),
+                     (X86, "clockblocker.exe", "clockblocker-x86.exe"), (X86, "clockblocker_hook.dll", "clockblocker_x86.dll"),
+                 })
+            File.Copy(Path.Combine(source, "target", target, "release", built), Path.Combine(source, "dist", name), overwrite: true);
+        return Path.Combine("dist", Exe);
     }
 
     public sealed record Release(string Tag, IReadOnlyDictionary<string, string> Assets, string? SumsUrl);
