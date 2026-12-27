@@ -152,7 +152,7 @@ public partial class MainWindow
             return;
         }
         SaveDirectArguments();
-        if (UsesChronoFelon(game) && GameDate.Parse(game.RunAsDate) == null)
+        if (UsesChronoFelon(game) && ChronoFelonService.DateSeen(game, DateTime.Now) == null)
         {
             OpenChronoFelonSettings(game);   // it needs a date first; Launch Game then starts it
             return;
@@ -194,6 +194,7 @@ public partial class MainWindow
         }
 
         var log = _runnerLogs.Get(key);
+        var chrono = UsesChronoFelon(game);
         Process? process;
         try
         {
@@ -202,6 +203,9 @@ public partial class MainWindow
                 // A shortcut's Start in folder when it had one, else the folder of what starts.
                 WorkingDirectory = Directory.Exists(game.WorkingFolder) ? game.WorkingFolder : Path.GetDirectoryName(inner) ?? game.Folder,
                 UseShellExecute = false,
+                // clockblocker.exe is a console program: no window of its own, and what it says goes to the log.
+                CreateNoWindow = chrono,
+                RedirectStandardError = chrono,
             });
         }
         catch (Win32Exception ex)
@@ -218,17 +222,27 @@ public partial class MainWindow
 
         log.Write($"Started {start}" + (arguments.Length > 0 ? " " + arguments : "") + ".");
         var run = new DirectRun(game, process, start);
-        _directGames[key] = run;
-        PlayTimeStart(key, game.Name);
-        if (SelectedGame == game && GameDirectPanel.IsVisible) UpdateDirectGameState(game);
-        run.Timer.Tick += (_, _) => WatchDirectGame(key, run);
-        run.Timer.Start();
+        if (chrono)
+        {
+            run.ChronoErrors = process.StandardError.ReadToEndAsync();
+            run.Problem = Problem;
+        }
+        TrackDirectGame(key, run);
         if (fromShortcut)
         {
             _argGameStarted = true;
             CommandLineGameRunning();   // --close-on-start
         }
         return true;
+    }
+
+    private void TrackDirectGame(string key, DirectRun run)
+    {
+        _directGames[key] = run;
+        PlayTimeStart(key, run.Game.Name);
+        if (SelectedGame == run.Game && GameDirectPanel.IsVisible) UpdateDirectGameState(run.Game);
+        run.Timer.Tick += (_, _) => WatchDirectGame(key, run);
+        run.Timer.Start();
     }
 
     /// <summary>A shortcut made for a game started directly: --play game:&lt;id&gt;.</summary>
@@ -260,9 +274,8 @@ public partial class MainWindow
         if (!UsesChronoFelon(game)) return (inner, innerArgs);
         if (ChronoFelonExe(game) is not { } clockblocker)
             return (null, $"ChronoFelon is not installed yet. Install it on {game.Name}'s page, then Launch Game.");
-        if (GameDate.Parse(game.RunAsDate) == null)
-            return (null, $"Set the date for {game.Name} in its Game Settings first.");
-        var args = $"--date {game.RunAsDate}" + (game.RunAsDateFixed ? " --fixed" : "") + $" -- \"{inner}\"" + (innerArgs.Length > 0 ? " " + innerArgs : "");
+        if (ChronoFelonProblem(game, clockblocker) is { } problem) return (null, problem);
+        var args = ChronoFelonService.DateArguments(game) + $" -- \"{inner}\"" + (innerArgs.Length > 0 ? " " + innerArgs : "");
         return (clockblocker, args);
     }
 
@@ -277,6 +290,9 @@ public partial class MainWindow
         public bool ThroughLauncher { get; } = !string.Equals(startedExe, game.Exe, StringComparison.OrdinalIgnoreCase);
         public RunningProcess? GameProcess { get; set; }
         public int GamePid { get; set; }
+        /// <summary>ChronoFelon: what clockblocker.exe says when it cannot start the game, and where to show it.</summary>
+        public Task<string>? ChronoErrors { get; set; }
+        public Action<string>? Problem { get; set; }
         public DateTime? StartedEndedAt { get; set; }
         public System.Windows.Threading.DispatcherTimer Timer { get; } = new() { Interval = TimeSpan.FromSeconds(2) };
     }
@@ -299,7 +315,17 @@ public partial class MainWindow
         if (!startedRuns && run.StartedEndedAt == null)
         {
             run.StartedEndedAt = DateTime.UtcNow;
-            if (run.ThroughLauncher) log.Write("The launcher has closed.");
+            if (run.ChronoErrors != null)
+            {
+                // It ends as soon as the game runs with its date. With an error the game did not start.
+                if (run.Started.ExitCode != 0)
+                {
+                    _ = ChronoFelonFailedAsync(key, run);
+                    return;
+                }
+                log.Write("ChronoFelon has set the game's date.");
+            }
+            else if (run.ThroughLauncher) log.Write("The launcher has closed.");
         }
         var gameRuns = run.GameProcess is { HasExited: false };
         var waitingForGame = run.ThroughLauncher && run.GameProcess == null

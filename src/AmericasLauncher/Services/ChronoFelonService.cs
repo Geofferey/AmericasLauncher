@@ -49,6 +49,56 @@ public static class ChronoFelonService
         return File.Exists(exe) ? exe : null;
     }
 
+    // ---- A game's settings, as clockblocker.exe takes them ----------------------------------------------------------
+
+    /// <summary>The units a relative date counts in, as clockblocker's --offset names them.</summary>
+    public static readonly string[] Units = ["seconds", "minutes", "hours", "days", "months", "years"];
+
+    /// <summary>The local date the game would see if it started at <paramref name="now"/>, or null when none is set.</summary>
+    public static DateTime? DateSeen(GameEntry game, DateTime now)
+    {
+        if (!game.RunAsDateRelative) return GameDate.Parse(game.RunAsDate);
+        var by = game.RunAsDateOffset;
+        try
+        {
+            DateTime? seen = game.RunAsDateUnit switch
+            {
+                "seconds" => now.AddSeconds(by), "minutes" => now.AddMinutes(by), "hours" => now.AddHours(by),
+                "days" => now.AddDays(by), "months" => now.AddMonths(by), "years" => now.AddYears(by), _ => null,
+            };
+            return seen is { Year: > 1601 } ? seen : null;   // the first year Windows' clock knows
+        }
+        catch (ArgumentOutOfRangeException) { return null; }
+    }
+
+    /// <summary>clockblocker's options for the game's settings. Only when <see cref="DateSeen"/> has a date.</summary>
+    public static string DateArguments(GameEntry game) =>
+        (game.RunAsDateRelative
+            ? "--offset " + game.RunAsDateOffset.ToString(System.Globalization.CultureInfo.InvariantCulture) + game.RunAsDateUnit
+            : "--date " + game.RunAsDate)
+        + (game.RunAsDateFixed ? " --fixed" : "")
+        + (game.RunAsDateReturnAfter > 0 ? $" --return-after {game.RunAsDateReturnAfter}" : "")
+        + (game.RunAsDateLate ? " --late" : "")
+        + (game.RunAsAdmin ? " --admin" : "");
+
+    /// <summary>True when the game uses an option the first ChronoFelon (0.1) does not have. That one ignores most of them silently.</summary>
+    public static bool NeedsNewerThanFirst(GameEntry game) =>
+        game.RunAsDateRelative || game.RunAsDateReturnAfter > 0 || game.RunAsDateLate || game.RunAsAdmin;
+
+    /// <summary>True for ChronoFelon 0.2 and later: only those know --version.</summary>
+    public static bool IsNewerThanFirst(string exe)
+    {
+        try
+        {
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "--version")
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            });
+            return process != null && process.WaitForExit(5000) && process.ExitCode == 0;
+        }
+        catch (System.ComponentModel.Win32Exception) { return false; }
+    }
+
     // ---- Built from source, in a Custom Runner ----------------------------------------------------------------------
 
     /// <summary>

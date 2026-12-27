@@ -60,6 +60,25 @@ try
              })
         Check(File.ReadAllText(Path.Combine(source, "dist", name)) == content, "Wrong file: " + name);
     Check(runners.IsInstalled(profile), "A complete build is not installed");
+
+    // A game's settings as clockblocker's options. Saved games keep them, so the unit names must stay what it reads.
+    var now = new DateTime(2024, 3, 31, 12, 30, 0);
+    var game = new GameEntry();
+    Check(ChronoFelonService.DateSeen(game, now) == null, "A game without settings has a date");
+    game.RunAsDate = "2019-01-01T00:00:00";
+    Check(ChronoFelonService.DateArguments(game) == "--date 2019-01-01T00:00:00" && !ChronoFelonService.NeedsNewerThanFirst(game),
+        "A plain date no longer works with the first ChronoFelon");
+    game.RunAsDateRelative = true;
+    game.RunAsDateOffset = -1;
+    game.RunAsDateUnit = "months";
+    game.RunAsDateFixed = game.RunAsDateLate = game.RunAsAdmin = true;
+    game.RunAsDateReturnAfter = 10;
+    Check(ChronoFelonService.DateSeen(game, now) == new DateTime(2024, 2, 29, 12, 30, 0), "Wrong relative date");
+    Check(ChronoFelonService.DateArguments(game) == "--offset -1months --fixed --return-after 10 --late --admin", "Wrong options: " + ChronoFelonService.DateArguments(game));
+    Check(ChronoFelonService.NeedsNewerThanFirst(game), "The first ChronoFelon would ignore these settings silently");
+    game.RunAsDateUnit = "years";
+    game.RunAsDateOffset = -2000;
+    Check(ChronoFelonService.DateSeen(game, now) == null, "A date before Windows' clock was accepted");
     Console.WriteLine("ChronoFelon in a Custom Runner: passed.");
 }
 finally { root.Delete(true); }
