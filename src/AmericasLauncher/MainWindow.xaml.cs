@@ -103,8 +103,6 @@ public partial class MainWindow : Window
         InitializeLaunchGameCards();
         RebuildOtherRunnersList(selectFirst: true);
         SaveOtherRunnerSelection();
-        GameFolderBox.Text = _config.GameFolder;
-        GameExeBox.Text = _config.GameExe;
         AutoUpdateToggle.IsChecked = _config.AutoUpdate;
         LimitStartupChecksToggle.IsChecked = _config.LimitStartupChecks;
         DiscordRpcToggle.IsChecked = _config.DiscordRpcEnabled;
@@ -237,10 +235,10 @@ public partial class MainWindow : Window
     // Two long paths often share a prefix. Show the file name and keep the full path available on hover.
     private void UpdateMissingPathsBanner()
     {
-        if (MissingPathsBanner == null || GamePathHint == null) return;
+        if (MissingPathsBanner == null) return;
         var problem = GamePathProblem();
-        MissingPathsText.Text = GamePathHint.Text = problem ?? "";
-        MissingPathsBanner.Visibility = GamePathHint.Visibility = problem == null ? Visibility.Collapsed : Visibility.Visible;
+        MissingPathsText.Text = problem ?? "";
+        MissingPathsBanner.Visibility = problem == null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void ShowGameSettings()
@@ -2698,10 +2696,13 @@ public partial class MainWindow : Window
         SaveGamePaths(folder, exe);
     }
 
+    /// <summary>Settings points to Launch Games, where games are added and paired with a runner.</summary>
+    private void OpenLaunchGames_Click(object sender, RoutedEventArgs e) => GamesNavButton.IsChecked = true;
+
     private void SaveGamePaths(string folder, string exe)
     {
-        GameFolderBox.Text = _config.GameFolder = folder;
-        GameExeBox.Text = _config.GameExe = exe;
+        _config.GameFolder = folder;
+        _config.GameExe = exe;
         _configService.Save(_config);
         UpdateOneClickState();
         UpdateMissingPathsBanner();
