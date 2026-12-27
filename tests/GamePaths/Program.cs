@@ -75,8 +75,11 @@ try
             throw new Exception("Launch preparation accepted a cleared executable selection.");
     }
     Check(folder, game + ".missing.exe", false);
-    Check(folder, tool, false);
-    if (GamePaths.Problem(folder, tool) != GamePaths.NotThe64BitGame) throw new Exception("A 32-bit file needs its own message.");
+    // A 32-bit program is allowed now: the game lives on a Launch Games entry, and a runner that needs the 64-bit
+    // game says so itself. The detector still works, for the Add game fall-back to Start directly.
+    Check(folder, tool, true);
+    if (!GamePaths.Is32BitProgram(tool)) throw new Exception("The 32-bit detector should flag a 32-bit image.");
+    if (GamePaths.Is32BitProgram(game)) throw new Exception("The 64-bit game should not be flagged as 32-bit.");
     var truncated = Path.Combine(folder, "cut.exe");
     File.WriteAllBytes(truncated, Image(0x10B)[..0x44]);
     Check(folder, truncated, true);   // unreadable headers are left to the runner
