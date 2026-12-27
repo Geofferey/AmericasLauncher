@@ -56,6 +56,7 @@ public partial class MainWindow
             [RunnerIds.Tequila] = window => window.TequilaActions(),
             [RunnerIds.Coroq] = window => window.CoroqActions(),
             [RunnerIds.Suspect] = window => window.SuspectActions(),
+            [RunnerIds.ChronoFelon] = window => window.ChronoFelonActions(),
         };
 
     internal static IEnumerable<string> DedicatedReleaseIds => DedicatedReleaseFactories.Keys;
@@ -167,7 +168,8 @@ public partial class MainWindow
 
     private void BeginPageRunnerInstall(RunnerProfile profile)
     {
-        if (!RequireGamePaths()) return;
+        // ChronoFelon plays any game, so it installs without one.
+        if (profile.Definition.Id != RunnerIds.ChronoFelon && !RequireGamePaths()) return;
         // On first install the main button is visible. Later installs use the action
         // bar. A shortcut can select a card and request installation before WPF has
         // positioned either button. Wait for layout and recheck the selected card.

@@ -26,6 +26,7 @@ public partial class LaunchGameCard : Button
         [RunnerIds.Tequila] = new("Only for Nvidia"),
         [RunnerIds.VodkaContinued] = new("Vodka Continued - Nvidia and AMD"),
         [RunnerIds.Bogdy] = new("AMD | NVIDIA", PortraitKey: RunnerIds.FoxHound),
+        [RunnerIds.ChronoFelon] = new("Any game, on another date"),
         [RunnerIds.Coroq] = new("Direct launch (InternalEXE)", PortraitKey: RunnerIds.ReVictory),
         [RunnerIds.Suspect] = new("Classic (3.x) | Native"),
         [RunnerIds.Lmb] = new(BuiltInRunners.Lmb.Title, PortraitKey: RunnerIds.ReVictory, ShortTitle: "LMB")

@@ -161,7 +161,7 @@ internal sealed class RunnerStoragePolicy(AppConfig config, RunnerStorageResolve
     [
         .. Enum.GetValues<CnfRunner>().Select(paths.CnfFolder),
         paths.FoxHoundRoot, paths.Local(RunnerIds.ReVictory), RunnerService.VodkaRootDirectory,
-        paths.CoroqRoot, paths.ContinuedRoot,
+        paths.CoroqRoot, paths.ContinuedRoot, paths.ChronoFelonRoot,
         paths.Local("darner"), paths.Local("victory"), paths.Local("xcl")
     ];
 

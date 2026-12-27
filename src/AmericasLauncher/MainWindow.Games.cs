@@ -50,7 +50,7 @@ public partial class MainWindow
         FillGameRunnerBox(game, installedOnly: false);
         if (game.StartsDirectly)
         {
-            ShowDirectGame(game);   // the game's own exe, directly or through Chrono Felon (MainWindow.GamesDirect.cs)
+            ShowDirectGame(game);   // the game's own exe, directly or through ChronoFelon (MainWindow.GamesDirect.cs)
             return;
         }
         if (game.RunnerId.Length == 0 || _runnerRegistry.FindCard(game.RunnerId) is not { } card)
@@ -331,12 +331,12 @@ public partial class MainWindow
     /// <summary>The runners a game can be given: the installed ones, and the one it has now even when it is not installed.</summary>
     private List<RunnerCard> GameRunnerChoices(string currentId, bool installedOnly = true) =>
         _runnerRegistry.SteamCards(_config.AddedCustomRunners)
+            .Where(card => card.Definition.Id != RunnerIds.ChronoFelon)   // always offered, installed or not
             .Where(card => SameId(card.RunnerId, currentId) || (installedOnly && CardInstalled(card)))
             .ToList();
 
     private string GameRunnerTitle(string id) =>
         id == GameEntry.DirectRunnerId ? "Starts directly"
-        : id == GameEntry.ChronoFelonRunnerId ? "Chrono Felon (date changer)"
         : _runnerRegistry.FindCard(id)?.Title ?? id;
 
     // As Settings > Steam: at first only the game's own runner is listed, the installed ones when the list opens.
@@ -348,7 +348,7 @@ public partial class MainWindow
             GameRunnerBox.Items.Clear();
             GameRunnerBox.Items.Add(new ComboBoxItem { Content = "Choose a runner", Tag = "" });
             GameRunnerBox.Items.Add(new ComboBoxItem { Content = "Start the game directly", Tag = GameEntry.DirectRunnerId });
-            GameRunnerBox.Items.Add(new ComboBoxItem { Content = "Start with Chrono Felon (date changer)", Tag = GameEntry.ChronoFelonRunnerId });
+            GameRunnerBox.Items.Add(new ComboBoxItem { Content = "ChronoFelon (another date)", Tag = GameEntry.ChronoFelonRunnerId });
             foreach (var card in GameRunnerChoices(game.RunnerId, installedOnly))
                 GameRunnerBox.Items.Add(new ComboBoxItem { Content = card.Title, Tag = card.RunnerId });
             GameRunnerBox.SelectedItem = GameRunnerBox.Items.Cast<ComboBoxItem>().FirstOrDefault(i => SameId((string)i.Tag, game.RunnerId))
@@ -472,7 +472,7 @@ public partial class MainWindow
         stack.Children.Add(direct);
         var chrono = new Button
         {
-            Content = "Start with Chrono Felon (date changer)", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8),
+            Content = "ChronoFelon (another date)", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8),
             Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Left
         };
         chrono.Click += (_, _) => { picked = GameEntry.ChronoFelonRunnerId; win.Close(); };

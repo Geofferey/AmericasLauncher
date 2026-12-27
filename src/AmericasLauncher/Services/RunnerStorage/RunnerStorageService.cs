@@ -226,6 +226,7 @@ internal sealed partial class RunnerStorageService
             case RunnerIds.Darner: _config.DarnerTag = ""; break;
             case RunnerIds.ReVictory: _config.ReVIctoryTag = ""; break;
             case RunnerIds.FoxHound: _config.FoxHoundTag = ""; break;
+            case RunnerIds.ChronoFelon: _config.ChronoFelonTag = ""; break;
             case RunnerIds.CnfOriginal: _config.CnfTag = ""; break;
             case RunnerIds.CnfCommunity: _config.CnfCommunityTag = ""; break;
             case RunnerIds.CnfAmd: _config.CnfAmdTag = ""; break;

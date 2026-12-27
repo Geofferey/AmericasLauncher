@@ -63,6 +63,8 @@ public partial class MainWindow
             StorageTarget.Release => $"Delete {name}'s installed release? Clearing the checkbox also removes saves, backups and mods.",
             StorageTarget.Installation when plan.Request.RunnerId == RunnerIds.Coroq =>
                 "Delete Coroq's installed files? Clearing the checkbox also deletes saves, settings and mods in this folder.",
+            StorageTarget.Installation when plan.Request.RunnerId == RunnerIds.ChronoFelon =>
+                "Delete ChronoFelon's downloaded files? Your games and their dates stay.",
             StorageTarget.Installation when plan.Request.RunnerId == RunnerIds.FoxHound => "Delete FoxHound's installed files?",
             StorageTarget.Installation when plan.Request.RunnerId is RunnerIds.Darner or RunnerIds.ReVictory =>
                 $"Remove {name} and its local files? The game folder is kept."
@@ -136,7 +138,8 @@ public partial class MainWindow
 
     private async Task<bool> ConfirmAndRemoveAsync(RemovalPlan plan, string name)
     {
-        bool RunnerBusy() => plan.Request.RunnerId == RunnerIds.Coroq && (_coroqBusy || _coroqRunning);
+        bool RunnerBusy() => plan.Request.RunnerId == RunnerIds.Coroq && (_coroqBusy || _coroqRunning)
+            || plan.Request.RunnerId == RunnerIds.ChronoFelon && _chronoBusy;
         if (RunnerBusy() || !StorageIdle()) return false;
         var keep = plan.CanKeepPlayerFiles ? KeepPlayerFiles() : null;
         var confirmed = ConfirmRemoval(RemovalDetail(plan, name), plan.DisplayPaths, keep);
@@ -213,6 +216,11 @@ public partial class MainWindow
                 break;
             case RunnerIds.ReVictory: UpdateReVIctoryState(); break;
             case RunnerIds.FoxHound: UpdateFoxHoundState(); break;
+            case RunnerIds.ChronoFelon:
+                _chronoStatus = "";
+                SyncPageRunnerStates();
+                UpdatePageRunnerUi();
+                break;
             default:
                 if (RunnerRegistry.CnfFromId(request.RunnerId) is { } runner) RefreshRemovedCnf(runner);
                 break;

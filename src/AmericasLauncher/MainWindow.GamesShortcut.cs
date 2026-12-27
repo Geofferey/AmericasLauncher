@@ -21,7 +21,7 @@ public partial class MainWindow
 {
     private void GameDirectShortcut_Click(object sender, RoutedEventArgs e)
     {
-        if (SelectedGame is not { IsDirect: true } game) return;
+        if (SelectedGame is not { StartsDirectly: true } game) return;
         SaveDirectArguments();
         var launcher = Environment.ProcessPath;
         var start = DirectStartExe(game);
@@ -114,7 +114,14 @@ public partial class MainWindow
                     ShortcutCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
-            (target, arguments) = (start, game.Arguments);
+            // As Launch Game starts it: with ChronoFelon, through its program and with the date.
+            (var program, arguments) = ChronoFelonStart(game, start, game.Arguments);
+            if (program == null)
+            {
+                LocBox.Show(arguments, ShortcutCaption, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+            target = program;
             workingDir = Directory.Exists(game.WorkingFolder) ? game.WorkingFolder : Path.GetDirectoryName(start) ?? game.Folder;
             description = $"Starts {game.Name}.";
         }

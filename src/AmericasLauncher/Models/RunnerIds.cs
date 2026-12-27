@@ -21,6 +21,7 @@ internal static class RunnerIds
     public const string Tequila = "tequila";
     public const string Coroq = "coroq";
     public const string Suspect = "suspect";
+    public const string ChronoFelon = "chronofelon";
     public const string Lmb = "lmb";
     public const string CnfOriginal = "cnf-original";
     public const string CnfCommunity = "cnf-community";
